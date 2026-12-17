@@ -42,7 +42,7 @@ class Policy:
         self.load(read_toml(Path(__file__).with_name("rules.toml")), True)
         if path:
             self.load(read_toml(path), False)
-        self.digest = digest([self.blocking, self.boundaries, sorted(ASYNC), "async-semantics-v2"])
+        self.digest = digest([self.blocking, self.boundaries, sorted(ASYNC), "async-semantics-v3"])
 
     def load(self, data, builtin):
         if data.keys() - {"blocking", "worker_boundary"}:

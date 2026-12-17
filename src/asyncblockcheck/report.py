@@ -36,6 +36,7 @@ def scan(
     static_timeout_ms=30000,
     verify_timeout_ms=30000,
     include_decorated=False,
+    include_methods=False,
 ):
     if entry and include_decorated:
         raise ValueError("--include-decorated is for inferred entries only")
@@ -45,7 +46,7 @@ def scan(
     start = perf_counter()
     deadline = start + static_timeout_ms / 1000
     p = Project(target, src_root, policy, deadline)
-    entries = p.select(entry, include_decorated)
+    entries = p.select(entry, include_decorated, include_methods)
     specs = contracts(p, contracts_path)
     status = {}
     obs = []

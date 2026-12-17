@@ -8,6 +8,8 @@ import z3 as z
 from ..domain import Atom, LOOP, NONE, OPS, PATH, UNKNOWN, literal
 from ..models import Unsupported, bind
 from ..solver import edge
+from ..objects import decorated, lookup, receiver
+from ..models import params
 
 LIMITS = dict(call_depth=4, back_edges=2, paths=32, steps=2000, candidate_ms=2000, smt_ms=200)
 
@@ -23,9 +25,12 @@ class Frame:
     pc: int = 0
     dest: str | None = None
     loops: dict = field(default_factory=dict)
+    constructing: Atom | None = None
 
     def copy(self):
-        return Frame(self.fid, self.env.copy(), self.pc, self.dest, self.loops.copy())
+        return Frame(
+            self.fid, self.env.copy(), self.pc, self.dest, self.loops.copy(), self.constructing
+        )
 
 
 @dataclass
@@ -36,6 +41,7 @@ class Path:
     trace: list = field(default_factory=list)
     consumed: list = field(default_factory=list)
     defaults: dict = field(default_factory=dict)
+    fields: dict = field(default_factory=dict)
 
     def fork(self):
         return Path(
@@ -45,6 +51,7 @@ class Path:
             self.trace.copy(),
             self.consumed.copy(),
             self.defaults.copy(),
+            self.fields.copy(),
         )
 
     def allocate(self, values):
@@ -174,6 +181,11 @@ class Engine:
     def initial(self, spec):
         env = {}
         path = Path([Frame(self.p.entries[self.diag["entry"]], env)])
+        fn = self.p.functions[path.stack[0].fid]
+        obj = receiver(fn)
+        if obj and params(fn.node.args):
+            env[params(fn.node.args)[0].arg] = obj
+            self.report.setdefault("assumptions", []).append("入口接收者已存在，未假定实例字段值")
         for name, s in spec.items():
 
             def symbol(index):
@@ -269,11 +281,33 @@ class Engine:
     def call(self, path, target, pos, kw):
         if not isinstance(target, Atom):
             raise Dead()
+        if target.tag == "class":
+            info = self.p.classes[target]
+            if (
+                info.node.bases
+                or info.node.decorator_list
+                or info.node.keywords
+                or "__new__" in info.methods
+            ):
+                raise Unsupported("custom class construction")
+            obj = Atom("instance", (target, self.steps))
+            init = lookup(self.p, obj, "__init__")
+            if init == UNKNOWN and not pos and not kw:
+                return obj
+            if init.tag != "bound" or self.p.functions[init.data[0]].asynchronous:
+                raise Unsupported("constructor")
+            self.call(path, init, pos, kw)
+            path.stack[-1].constructing = obj
+            return
+        if target.tag == "bound":
+            fid, obj = target.data
+            target = Atom("fn", fid)
+            pos = [obj, *pos]
         if target.tag == "fn":
             fn = self.p.functions[target.data]
             if fn.generator:
                 raise Unsupported("generator")
-            if fn.node.decorator_list:
+            if decorated(fn):
                 raise Unsupported("decorated function")
             env = bind(fn.node.args, pos, kw, constant, path.default_list)
             if env is None:
@@ -371,7 +405,10 @@ class Engine:
             case "Return":
                 path.stack.pop()
                 if path.stack:
-                    path.stack[-1].env[f.dest] = env[a[0]] if a[0] else NONE
+                    result = env[a[0]] if a[0] else NONE
+                    if f.constructing and not (isinstance(result, Atom) and result == NONE):
+                        raise Dead()
+                    path.stack[-1].env[f.dest] = f.constructing or result
             case "Raise":
                 raise Dead()
             case "Jump":
@@ -407,9 +444,24 @@ class Engine:
                     env[name] = resolve(self.p.resolve(v))
             case "ReadAttr":
                 base = env[a[0]]
-                if not isinstance(base, Atom) or base.tag not in ("module", "loop", "path", "api"):
+                if not isinstance(base, Atom) or base.tag not in (
+                    "module",
+                    "loop",
+                    "path",
+                    "api",
+                    "class",
+                    "instance",
+                ):
                     raise Unsupported("unknown attribute")
-                out = resolve(self.p.attr(base, a[1]))
+                if base.tag == "instance" and (base, a[1]) in path.fields:
+                    out = path.fields[base, a[1]]
+                else:
+                    out = resolve(self.p.attr(base, a[1]))
+            case "Patch":
+                base = env[a[0]]
+                if not isinstance(base, Atom) or base.tag != "instance":
+                    raise Unsupported("attribute write")
+                path.fields[base, a[1]] = env[a[2]]
             case "Const":
                 out = constant(a[0])
             case "Bind":

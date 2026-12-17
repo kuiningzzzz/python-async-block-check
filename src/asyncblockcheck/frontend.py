@@ -12,6 +12,7 @@ from .domain import UNKNOWN, Atom, literal
 from .ir import Function, FunctionId, SiteId
 from .lower import Lower
 from .models import ASYNC
+from .objects import ClassInfo, collect_hints, decorated, lookup
 
 EXCLUDE = {"__pycache__", "venv", "build", "dist"}
 MAX_FILES = 1000
@@ -68,6 +69,7 @@ class Project:
         self.modules = {}
         self.packages = set()
         self.functions = {}
+        self.classes = {}
         self.entries = {}
         self.scope = set()
         self.sites = {}
@@ -141,6 +143,9 @@ class Project:
             for name, v in env.items():
                 if v.tag == "fn" and v.data.module == mod and v.data.name == name:
                     self.entries[v.data.label] = v.data
+                if v.tag == "class" and v.data == (mod, name):
+                    for fid in self.classes[v].methods.values():
+                        self.entries[fid.label] = fid
 
     def gap(self, kind, detail, loc=None):
         self.gaps.append(
@@ -181,20 +186,45 @@ class Project:
                     pass
             return UNKNOWN
 
+        def function(n, tables, prefix=""):
+            fid = FunctionId(mod, prefix + n.name, self.sites[n])
+            t = tables.get((n.name, n.lineno))
+            if t and t.get_type() != "function":
+                t = next((x for x in t.get_children() if x.get_name() == n.name), None)
+            self.functions[fid] = Function(
+                fid, n, set(t.get_locals()) if t else set(), Lower(n).code
+            )
+            return fid
+
         tables = {(t.get_name(), t.get_lineno()): t for t in table.get_children()}
         for n in tree.body:
             if isinstance(n, (ast.Import, ast.ImportFrom)):
                 env.update(self.imports(mod, n))
             elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                fid = FunctionId(mod, n.name, self.sites[n])
-                t = tables.get((n.name, n.lineno))
-                if t and t.get_type() != "function":
-                    t = next((x for x in t.get_children() if x.get_name() == n.name), None)
-                local = set(t.get_locals()) if t else set()
-                self.functions[fid] = Function(fid, n, local, Lower(n).code)
-                env[n.name] = Atom("fn", fid)
+                env[n.name] = Atom("fn", function(n, tables))
             elif isinstance(n, ast.ClassDef):
-                env[n.name] = UNKNOWN
+                cls = env[n.name] = Atom("class", (mod, n.name))
+                info = self.classes[cls] = ClassInfo(n)
+                scope = tables.get((n.name, n.lineno))
+                if scope and scope.get_type() != "class":
+                    scope = next((x for x in scope.get_children() if x.get_type() == "class"), None)
+                children = (
+                    {(t.get_name(), t.get_lineno()): t for t in scope.get_children()}
+                    if scope
+                    else {}
+                )
+                for member in n.body:
+                    if isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        info.methods[member.name] = function(member, children, n.name + ".")
+                    elif isinstance(member, (ast.Assign, ast.AnnAssign)) and member.value:
+                        for target in (
+                            member.targets if isinstance(member, ast.Assign) else [member.target]
+                        ):
+                            if isinstance(target, ast.Name):
+                                value = expr(member.value)
+                                if value != UNKNOWN:
+                                    info.attributes[target.id] = value
+                collect_hints(info, mod)
             elif isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
                 value = UNKNOWN if isinstance(n, ast.AugAssign) else expr(n.value)
                 for target in n.targets if isinstance(n, ast.Assign) else [n.target]:
@@ -237,6 +267,8 @@ class Project:
         return v
 
     def attr(self, base, attr, seen=frozenset()):
+        if base.tag in ("class", "instance"):
+            return lookup(self, base, attr)
         if base.tag == "loop" and attr in (
             "run_in_executor",
             "set_default_executor",
@@ -271,7 +303,7 @@ class Project:
         env = self.modules[fid.module]
         return self.resolve(env.get(name, UNKNOWN if "*" in env else self.builtin(name)))
 
-    def select(self, explicit, include_decorated=False):
+    def select(self, explicit, include_decorated=False, include_methods=False):
         if explicit:
             for label in explicit:
                 if label not in self.entries:
@@ -280,8 +312,10 @@ class Project:
         selected = []
         for label, fid in self.entries.items():
             fn = self.functions[fid]
+            if "." in fid.name and not include_methods:
+                continue
             if fid.module in self.scope and fn.asynchronous:
-                if fn.node.decorator_list and not include_decorated:
+                if decorated(fn) and not include_decorated:
                     self.gap("decorated_entry", label, fid.site)
                 else:
                     selected.append(label)

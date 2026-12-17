@@ -26,6 +26,7 @@ from .domain import (
 )
 from .models import Unsupported, bind, digest, params
 from .ir import FunctionId, SiteId
+from .objects import decorated, hint, lookup, receiver
 
 MAX_CONTEXTS = 1024
 MAX_VALUES = 64
@@ -215,7 +216,7 @@ class Solver:
         result = EMPTY
         for cb in sorted(pos[index], key=repr):
             rest = pos[index + 1 :]
-            if cb.tag not in ("fn", "api"):
+            if cb.tag not in ("fn", "api", "bound", "class"):
                 self.gap("unsupported_model_call", "invalid or unknown callback")
             if cb.tag == "fn":
                 try:
@@ -235,13 +236,34 @@ class Solver:
         return result
 
     def call(self, target, pos, kw, ctx, kind="call", source="source", execute=False):
+        if target.tag == "class":
+            obj = Atom("instance", (target, (self.key, self.site)))
+            info = self.p.classes[target]
+            if (
+                info.node.decorator_list
+                or info.node.keywords
+                or "__new__" in info.methods
+                or len(info.node.bases) > 1
+            ):
+                self.gap("unsupported_syntax", "custom class construction")
+            init = lookup(self.p, obj, "__init__")
+            if init.tag == "bound":
+                if not self.call(init, pos, kw, ctx, kind, source):
+                    return EMPTY
+            elif pos or kw or info.node.bases:
+                self.gap("unsupported_syntax", "unresolved constructor")
+            return one(obj)
+        if target.tag == "bound":
+            fid, obj = target.data
+            pos = [one(obj), *pos]
+            target = Atom("fn", fid)
         if target.tag == "fn":
             fid = target.data
             fn = self.p.functions[fid]
             if fn.generator:
                 self.gap("unsupported_syntax", "generator")
                 return ANY
-            if fn.node.decorator_list:
+            if decorated(fn):
                 self.gap("unsupported_syntax", "decorated callee")
             try:
                 env = static_bind(fn.node.args, pos, kw)
@@ -250,6 +272,7 @@ class Solver:
                 return ANY
             if env is None:
                 return EMPTY
+            self.infer_params(fn, env)
             if fn.asynchronous and not execute:
                 return self.defer("coro", target, pos, kw, source)
             dest = Key(fid, ctx, self.site)
@@ -391,7 +414,15 @@ class Solver:
                     env[name] = one(self.p.resolve(v))
             case "ReadAttr":
                 obj, name = args
-                out = self.merge(EMPTY, frozenset(self.p.attr(x, name) for x in read(obj)))
+                out = EMPTY
+                for x in sorted(read(obj), key=repr):
+                    if x.tag == "instance":
+                        values = self.subscribe(("field", x, name))
+                        if not values:
+                            values = one(lookup(self.p, x, name, infer=True))
+                    else:
+                        values = one(self.p.attr(x, name))
+                    out = self.merge(out, values)
                 if UNKNOWN in out:
                     self.gap(
                         "unknown_executor" if name == "run_in_executor" else "unsupported_syntax",
@@ -450,7 +481,14 @@ class Solver:
                         self.call(v, [], {}, key.context)
             case "Await":
                 out = self.consume(read(args[0]), "await")
-            case "Gap" | "Patch":
+            case "Patch":
+                obj, name, value = args
+                for x in read(obj):
+                    if x.tag == "instance":
+                        self.publish(("field", x, name), read(value))
+                    else:
+                        self.gap("unsupported_syntax", "attribute write " + name)
+            case "Gap":
                 self.gap("unsupported_syntax", str(args[-1]))
             case _:
                 raise AssertionError(op)
@@ -460,6 +498,13 @@ class Solver:
             env[dest] = out
         self.push(key, pc + 1, env)
 
+    def infer_params(self, fn, env):
+        for arg in params(fn.node.args):
+            if arg.annotation and env.get(arg.arg) == ANY:
+                inferred = hint(self.p, fn.id.module, arg.annotation, self.p.sites[arg])
+                if inferred != UNKNOWN:
+                    env[arg.arg] = one(inferred)
+
     def solve(self):
         fn = self.p.functions[self.key.fid]
         args = fn.node.args
@@ -468,9 +513,14 @@ class Solver:
             return []
         if args.vararg or args.kwarg:
             self.gap("unsupported_syntax", "variadic entry")
-        if self.p.functions[self.key.fid].node.decorator_list:
+        if decorated(fn):
             self.gap("decorated_entry", "analyzing original body")
-        self.push(self.root, 0, {a.arg: ANY for a in [*params(args), args.vararg, args.kwarg] if a})
+        env = {a.arg: ANY for a in [*params(args), args.vararg, args.kwarg] if a}
+        self.infer_params(fn, env)
+        obj = receiver(fn)
+        if obj and params(args):
+            env[params(args)[0].arg] = one(obj)
+        self.push(self.root, 0, env)
         while self.work:
             if perf_counter() >= self.deadline:
                 self.gap("analysis_budget", "static timeout")

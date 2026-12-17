@@ -135,7 +135,7 @@ class Lower:
         elif isinstance(n, ast.Subscript):
             self.emit("StoreItem", n, None, self.expr(n.value), self.expr(n.slice), v)
         elif isinstance(n, ast.Attribute):
-            self.emit("Patch", n, None, self.expr(n.value), n.attr)
+            self.emit("Patch", n, None, self.expr(n.value), n.attr, v)
         else:
             self.gap(n, "assignment target")
 
