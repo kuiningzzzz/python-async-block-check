@@ -27,6 +27,7 @@ from .domain import (
 from .models import Unsupported, bind, digest, params
 from .ir import FunctionId, SiteId
 from .objects import decorated, hint, lookup, receiver
+from .frameworks import POOL, dependencies
 
 MAX_CONTEXTS = 1024
 MAX_VALUES = 64
@@ -59,7 +60,14 @@ class Solver:
         self.entry = entry
         self.deadline = deadline
         fid = project.entries[entry]
-        self.root = Key(fid, "LOOP" if project.functions[fid].asynchronous else "SYNC", None)
+        ctx = (
+            "LOOP"
+            if project.functions[fid].asynchronous
+            else "WORKER"
+            if fid in project.routes
+            else "SYNC"
+        )
+        self.root = Key(fid, ctx, None)
         self.contexts = set()
         self.states = {}
         self.work = deque()
@@ -296,6 +304,16 @@ class Solver:
         if api in policy.boundaries:
             b = policy.boundaries[api]
             return self.boundary(pos, kw, b["callback_arg"], b["dispatch"] == "eager", provenance)
+        if self.p.frameworks and api in POOL:
+            forwarded = kw.copy()
+            if not pos and "func" in forwarded:
+                pos = [forwarded.pop("func")]
+            if api == "anyio.to_thread.run_sync":
+                if forwarded.keys() - {"limiter", "abandon_on_cancel", "cancellable"}:
+                    self.gap("unsupported_model_call", "invalid AnyIO keyword")
+                    return EMPTY
+                forwarded = {}
+            return self.boundary(pos, forwarded, 0, False, provenance)
         if api in ("pathlib.Path", "pathlib.Path.joinpath"):
             return one(PATH)
         if api in ("asyncio.gather", "asyncio.ensure_future", "asyncio.shield"):
@@ -505,6 +523,35 @@ class Solver:
                 if inferred != UNKNOWN:
                     env[arg.arg] = one(inferred)
 
+    def inject(self):
+        # Synthetic pre-entry point. Subscribe to dependency returns just like
+        # normal calls so a returned service or callback reaches the endpoint.
+        fn = self.p.functions[self.key.fid]
+        self.site = fn.id.site
+        env = {a.arg: ANY for a in params(fn.node.args)}
+        ready = True
+        for name, site, target in dependencies(self.p, fn):
+            self.site = site
+            if target == UNKNOWN or self.p.functions[target.data].generator:
+                self.gap("unsupported_model_call", "dynamic or generator dependency")
+                continue
+            dep = self.p.functions[target.data]
+            async_dep = dep.asynchronous
+            dest = Key(dep.id, "LOOP" if async_dep else "WORKER", site)
+            self.edges[self.key][dest] = edge(
+                "await" if async_dep else "offload", fn.id, dep.id.label, site, "builtin_model"
+            )
+            if (dest, -1) not in self.states:
+                self.push(dest, -1, {})
+            value = self.subscribe(dest)
+            if not value:
+                ready = False
+            elif name:
+                env[name] = value
+        if ready:
+            self.infer_params(fn, env)
+            self.push(self.key, 0, env)
+
     def solve(self):
         fn = self.p.functions[self.key.fid]
         args = fn.node.args
@@ -513,14 +560,17 @@ class Solver:
             return []
         if args.vararg or args.kwarg:
             self.gap("unsupported_syntax", "variadic entry")
-        if decorated(fn):
+        if decorated(fn) and set(fn.node.decorator_list) - self.p.route_decorators:
             self.gap("decorated_entry", "analyzing original body")
         env = {a.arg: ANY for a in [*params(args), args.vararg, args.kwarg] if a}
         self.infer_params(fn, env)
         obj = receiver(fn)
         if obj and params(args):
             env[params(args)[0].arg] = one(obj)
-        self.push(self.root, 0, env)
+        if any(r["framework"] == "fastapi" for r in self.p.routes.get(fn.id, [])):
+            self.push(self.root, -1, {})
+        else:
+            self.push(self.root, 0, env)
         while self.work:
             if perf_counter() >= self.deadline:
                 self.gap("analysis_budget", "static timeout")
@@ -528,6 +578,9 @@ class Solver:
             self.point = self.work.popleft()
             self.queued.remove(self.point)
             self.key, pc = self.point
+            if pc == -1:
+                self.inject()
+                continue
             self.ins = self.p.functions[self.key.fid].code[pc]
             self.site = self.p.sites[self.ins.node]
             self.step(self.states[self.point].copy())

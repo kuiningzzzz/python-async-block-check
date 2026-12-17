@@ -8,6 +8,7 @@ import z3 as z
 from ..domain import Atom, LOOP, NONE, OPS, PATH, UNKNOWN, literal
 from ..models import Unsupported, bind
 from ..solver import edge
+from ..frameworks import dependencies
 from ..objects import decorated, lookup, receiver
 from ..models import params
 
@@ -205,7 +206,10 @@ class Engine:
 
     def run(self, spec):
         self.report = blank(spec)
-        if spec is None:
+        fid = self.p.entries[self.diag["entry"]]
+        if fid in self.p.routes and any(dependencies(self.p, self.p.functions[fid])):
+            self.reasons.add("framework dependency injection")
+        elif spec is None:
             self.reasons.add("missing contract")
         elif perf_counter() >= self.deadline:
             self.reasons.add("verification timeout")

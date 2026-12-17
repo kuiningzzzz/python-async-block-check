@@ -34,6 +34,7 @@ def main(argv=None):
     s = commands.add_parser("scan")
     s.add_argument("target")
     s.add_argument("--src-root")
+    s.add_argument("--frameworks", action="store_true", help="model FastAPI, Starlette and AnyIO")
     s.add_argument(
         "--include-methods",
         action="store_true",
@@ -89,6 +90,7 @@ def main(argv=None):
                 opt.verify_timeout_ms,
                 include_decorated=opt.include_decorated,
                 include_methods=opt.include_methods,
+                frameworks=opt.frameworks,
             )
             issue = bool(result["diagnostics"])
         else:

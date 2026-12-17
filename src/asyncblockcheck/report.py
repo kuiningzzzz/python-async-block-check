@@ -1,7 +1,7 @@
 from time import perf_counter
 
 from .frontend import Project, MAX_FILES
-from .models import Policy
+from .models import Policy, digest
 from .solver import Solver, MAX_CONTEXTS, MAX_VALUES
 from .verify.contracts import contracts
 from .verify.engine import Engine, blank, LIMITS
@@ -37,6 +37,7 @@ def scan(
     verify_timeout_ms=30000,
     include_decorated=False,
     include_methods=False,
+    frameworks=False,
 ):
     if entry and include_decorated:
         raise ValueError("--include-decorated is for inferred entries only")
@@ -45,7 +46,9 @@ def scan(
     policy = Policy(rules)
     start = perf_counter()
     deadline = start + static_timeout_ms / 1000
-    p = Project(target, src_root, policy, deadline)
+    if frameworks:
+        policy.digest = digest([policy.digest, "frameworks-v1"])
+    p = Project(target, src_root, policy, deadline, frameworks)
     entries = p.select(entry, include_decorated, include_methods)
     specs = contracts(p, contracts_path)
     status = {}
@@ -86,6 +89,7 @@ def scan(
         entry_mode="explicit" if entry else "inferred",
         entries=entries,
         entry_status=status,
+        routes={name: p.routes[p.entries[name]] for name in entries if p.entries[name] in p.routes},
         policy_digest=policy.digest,
         limits=dict(
             files=MAX_FILES,
@@ -119,6 +123,11 @@ def chain(trace):
 
 def render(report):
     lines = []
+    for name, routes in report.get("routes", {}).items():
+        for route in routes:
+            lines.append(
+                f"[{route['framework']}] {route['method']} {route['path'] or '?'} → {name}"
+            )
     for d in report.get("diagnostics", []):
         v = d["verification"]
         lines.extend(

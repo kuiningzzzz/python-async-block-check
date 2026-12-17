@@ -31,6 +31,16 @@ uv run --frozen asyncblockcheck scan examples/service --include-decorated --form
 - 要单独拦截新增风险，可用同一工具版本、规则和显式入口扫描两个版本，执行 `asyncblockcheck compare before.json after.json --require-complete`。该模式在证据不足时也会以 2 退出，务必保留报告。1.1 修改了分析模型与策略摘要，请重新扫描旧基线。
 - 报告文件先写入同目录临时文件，再一次替换。禁止将输入文件、Python 源码或符号链接作为输出。仅扫描受控规模的源码，时间上限按文件与分析步骤检查，不提供进程级资源隔离。
 
+### FastAPI、Starlette 和 AnyIO
+
+```sh
+uv run --frozen asyncblockcheck scan examples/framework --frameworks --entry app:items
+```
+
+`--frameworks` 按静态导入识别 FastAPI / APIRouter 装饰器、Starlette Route 和 add_route 注册，JSON 的 routes 列出路由声明位置、方法与原始路径。异步端点及异步依赖走 LOOP，同步 HTTP 端点及同步依赖走 WORKER。普通直接调用仍继承调用方线程。参见 [FastAPI 调度说明](https://fastapi.tiangolo.com/async/)。支持默认值和 Annotated 中的 Depends，以及静态可解析的嵌套依赖及返回值。Starlette / FastAPI 的 run_in_threadpool 和 AnyIO 的 to_thread.run_sync 按延迟卸载处理。
+
+默认仍会推断其他异步函数，可用显式入口聚焦某条路由。该模式不启动服务，不推断路由挂载前缀、请求合法性或依赖覆盖，动态和生成器依赖会留缺口。涉及依赖注入的验证返回 inconclusive。模型开关须在对照两侧保持一致。
+
 ## 安装和自检
 
 ### 分析项目类与实例

@@ -13,6 +13,7 @@ from .ir import Function, FunctionId, SiteId
 from .lower import Lower
 from .models import ASYNC
 from .objects import ClassInfo, collect_hints, decorated, lookup
+from . import frameworks
 
 EXCLUDE = {"__pycache__", "venv", "build", "dist"}
 MAX_FILES = 1000
@@ -52,7 +53,7 @@ def site(lines, path, n):
 
 
 class Project:
-    def __init__(self, target, root, policy, deadline=float("inf")):
+    def __init__(self, target, root, policy, deadline=float("inf"), enable_frameworks=False):
         target = Path(target)
         if (
             target.is_symlink()
@@ -66,6 +67,12 @@ class Project:
             raise ValueError("invalid source root")
         self.policy = policy
         self.api_names = ASYNC | policy.user | set(policy.blocking)
+        self.frameworks = enable_frameworks
+        self.routes = {}
+        self.route_decorators = set()
+        self.registrations = []
+        if self.frameworks:
+            self.api_names.update(frameworks.SYMBOLS)
         self.modules = {}
         self.packages = set()
         self.functions = {}
@@ -146,6 +153,8 @@ class Project:
                 if v.tag == "class" and v.data == (mod, name):
                     for fid in self.classes[v].methods.values():
                         self.entries[fid.label] = fid
+        if self.frameworks:
+            frameworks.discover(self)
 
     def gap(self, kind, detail, loc=None):
         self.gaps.append(
@@ -173,6 +182,12 @@ class Project:
         env = self.modules[mod]
 
         def expr(n):
+            if (
+                self.frameworks
+                and isinstance(n, ast.Call)
+                and isinstance(n.func, (ast.Name, ast.Attribute))
+            ):
+                return Atom("factory", expr(n.func))
             if isinstance(n, ast.Name):
                 return env.get(n.id, self.builtin(n.id))
             if isinstance(n, ast.Attribute):
@@ -198,6 +213,10 @@ class Project:
 
         tables = {(t.get_name(), t.get_lineno()): t for t in table.get_children()}
         for n in tree.body:
+            if self.frameworks and isinstance(n, (ast.Expr, ast.Assign, ast.AnnAssign)):
+                self.registrations.extend(
+                    (mod, node) for node in ast.walk(n) if isinstance(node, ast.Call)
+                )
             if isinstance(n, (ast.Import, ast.ImportFrom)):
                 env.update(self.imports(mod, n))
             elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -255,6 +274,11 @@ class Project:
 
     def resolve(self, v, seen=frozenset()):
         if v in self.patched or v in seen or len(seen) > 80:
+            return UNKNOWN
+        if v.tag == "factory":
+            factory = self.resolve(v.data, seen | {v})
+            if factory.tag == "api" and factory.data in frameworks.ROUTERS:
+                return Atom("router", frameworks.ROUTERS[factory.data])
             return UNKNOWN
         if v.tag == "attr":
             base, attr = v.data
@@ -314,8 +338,8 @@ class Project:
             fn = self.functions[fid]
             if "." in fid.name and not include_methods:
                 continue
-            if fid.module in self.scope and fn.asynchronous:
-                if decorated(fn) and not include_decorated:
+            if fid.module in self.scope and (fn.asynchronous or fid in self.routes):
+                if decorated(fn) and not include_decorated and fid not in self.routes:
                     self.gap("decorated_entry", label, fid.site)
                 else:
                     selected.append(label)
