@@ -4,6 +4,7 @@ import ast
 import os
 import symtable
 import tokenize
+import warnings
 from pathlib import Path
 from time import perf_counter
 
@@ -52,8 +53,10 @@ def site(lines, path, n):
 class Project:
     def __init__(self, target, root, policy, deadline=float("inf")):
         target = Path(target)
-        if target.is_symlink() or not (
-            target.is_dir() or target.is_file() and target.suffix == ".py"
+        if (
+            target.is_symlink()
+            or target.is_junction()
+            or not (target.is_dir() or target.is_file() and target.suffix == ".py")
         ):
             raise ValueError("expected Python file or directory")
         target = target.resolve()
@@ -105,14 +108,26 @@ class Project:
                 with tokenize.open(path) as f:
                     source = f.read()
                 name = rel.as_posix()
-                tree = ast.parse(source, name)
-                table = symtable.symtable(source, name, "exec")
+                # ast.parse and symtable alone accept e.g. duplicate keywords
+                # and break outside loops. Never execute the compiled object.
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", SyntaxWarning)
+                    tree = ast.parse(source, name)
+                    compile(tree, name, "exec", dont_inherit=True)
+                    table = symtable.symtable(source, name, "exec")
                 lines = source.split("\n")
                 for node in ast.walk(tree):
                     if hasattr(node, "lineno") and getattr(node, "end_lineno", None):
                         self.sites[node] = site(lines, name, node)
                 self.index(module, tree, table)
-            except (SyntaxError, UnicodeError, LookupError, RecursionError, ValueError) as exc:
+            except (
+                SyntaxError,
+                UnicodeError,
+                LookupError,
+                RecursionError,
+                ValueError,
+                OverflowError,
+            ) as exc:
                 line = max(1, getattr(exc, "lineno", 1) or 1)
                 col = max(1, getattr(exc, "offset", 1) or 1)
                 self.gap(
@@ -222,8 +237,15 @@ class Project:
         return v
 
     def attr(self, base, attr, seen=frozenset()):
-        if base.tag == "loop" and attr in ("run_in_executor", "set_default_executor"):
+        if base.tag == "loop" and attr in (
+            "run_in_executor",
+            "set_default_executor",
+            "create_task",
+        ):
             return Atom("api", "loop." + attr)
+        if base.tag == "path" or base == Atom("api", "pathlib.Path"):
+            name = "pathlib.Path." + attr
+            return Atom("api", name) if name in self.api_names else UNKNOWN
         if base.tag != "module" or Atom("attr", (base, attr)) in self.patched:
             return UNKNOWN
         mod = base.data
@@ -239,17 +261,17 @@ class Project:
             return Atom("module", name)
         if mod.split(".")[0] in self.modules:
             return UNKNOWN
-        if any(api.startswith(name + ".") for api in self.api_names):
-            return Atom("module", name)
         if name in self.api_names and mod != "loop":
             return Atom("api", name)
+        if any(api.startswith(name + ".") for api in self.api_names):
+            return Atom("module", name)
         return UNKNOWN
 
     def global_value(self, fid, name):
         env = self.modules[fid.module]
         return self.resolve(env.get(name, UNKNOWN if "*" in env else self.builtin(name)))
 
-    def select(self, explicit):
+    def select(self, explicit, include_decorated=False):
         if explicit:
             for label in explicit:
                 if label not in self.entries:
@@ -259,10 +281,16 @@ class Project:
         for label, fid in self.entries.items():
             fn = self.functions[fid]
             if fid.module in self.scope and fn.asynchronous:
-                if fn.node.decorator_list:
+                if fn.node.decorator_list and not include_decorated:
                     self.gap("decorated_entry", label, fid.site)
                 else:
                     selected.append(label)
         if not selected:
-            raise ValueError("no async entry found")
+            details = "; ".join(g["detail"] for g in self.gaps[:3])
+            hint = (
+                "use --include-decorated or --entry for decorated functions"
+                if any(g["kind"] == "decorated_entry" for g in self.gaps)
+                else ""
+            )
+            raise ValueError("; ".join(filter(None, ["no async entry found", details, hint])))
         return sorted(selected)

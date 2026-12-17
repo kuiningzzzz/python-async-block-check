@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "asyncblockcheck"
-version = "1.0.0"
+version = "1.1.0"
 description = "Static detection and bounded verification of blocking calls in Python async code"
 requires-python = ">=3.12,<3.13"
 dependencies = ["z3-solver==4.13.4.0"]

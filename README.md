@@ -4,6 +4,33 @@
 
 [开发规格](docs/python-async-blocking-design.md) · [实测与答辩演示](docs/evaluation.md) · [复现实验](benchmarks/README.md) · [报告样例](docs/results/)
 
+## 1.1 版的实际使用建议
+
+适合在 Python 3.12 项目中做本地排查、代码评审和 CI 提醒。建议先从入口清楚的 asyncio 服务开始，人工复核调用链并检查覆盖缺口。**零告警不能证明事件循环不会阻塞**。以框架回调、类方法、生成器为主的服务尤其需要结合运行时监控。真实包复核和已知局限见 [实验报告](docs/evaluation.md)。
+
+可以直接试用 [带路由装饰器的接口](examples/service/handlers.py)。无需安装示例中的 webapp，也不会读取示例业务文件。
+
+```sh
+uv run --frozen asyncblockcheck scan examples/service --entry handlers:snapshot
+uv run --frozen asyncblockcheck scan examples/service --include-decorated --format sarif --output service.sarif
+```
+
+第一条命令可看到 `asyncio.gather` 提交的 `read_config` 在 LOOP 读取文本，而 `read_cache` 在线程中读取字节。第二条会同时分析原始异步函数和装饰器下的函数体，同一行可能对应多个入口。两次均预期返回 1。
+
+1.1 新增或扩充了以下分析能力。
+
+- 支持 `asyncio.gather`、`ensure_future`、`shield`、已识别循环的 `create_task` 以及固定字面量展开。只跟踪可达提交与结果摘要，不枚举任务顺序、异常竞争或取消。并发前缀的符号验证仍可返回 inconclusive。
+- 从 `pathlib.Path` 构造、别名、路径拼接和 `joinpath` 跟踪到 open、read_text、read_bytes、write_text、write_bytes。仅有同名方法或类型注解不足以匹配。
+- 追踪字典、元组、集合、格式化字符串中的求值，以及赋值表达式、断言和列表元素增量赋值。对 try 的各异常区域做保守探索，异常传播与 finally 的精确顺序未建模。这些近似操作会保留覆盖提示，不能据此生成完整路径见证。
+
+### 接入 CI
+
+在待测项目根目录执行 `asyncblockcheck scan src --format sarif --output scan.sarif`，将 src 换成实际源码目录。输出包含 [SARIF 样例](docs/results/service.sarif) 所示的调用链、位置和覆盖通知。文件使用 [OASIS 2.1.0 格式](https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/schemas/sarif-schema-2.1.0.json)。源码根位于当前目录内时，路径包含相对于当前目录的前缀。工具只生成文件，不上传报告。保留原生 JSON 供 compare 使用。
+
+- 初期把 1 当作需复核的发现，2 当作脚本或输入失败。先检查 partial 的原因，再决定是否对指定入口启用 `--require-complete`。装饰器的实际行为未经验证，启用装饰器扫描后也会保留相应缺口。
+- 要单独拦截新增风险，可用同一工具版本、规则和显式入口扫描两个版本，执行 `asyncblockcheck compare before.json after.json --require-complete`。该模式在证据不足时也会以 2 退出，务必保留报告。1.1 修改了分析模型与策略摘要，请重新扫描旧基线。
+- 报告文件先写入同目录临时文件，再一次替换。禁止将输入文件、Python 源码或符号链接作为输出。仅扫描受控规模的源码，时间上限按文件与分析步骤检查，不提供进程级资源隔离。
+
 ## 安装和自检
 
 支持 Python 3.12，以下命令在仓库根目录执行，适用于 PowerShell 和 Linux shell。使用 uv（本次实测 0.7.8），无需激活虚拟环境。首次安装需要取得锁定依赖。扫描期间只读取本地源码，不导入目标项目，也无需安装目标项目依赖、Java、Docker 或系统 Z3。
@@ -53,8 +80,8 @@ uv run --frozen python benchmarks/run.py
 ## CLI 与结果判读
 
 ```text
-asyncblockcheck scan TARGET [--src-root DIR] [--entry MODULE:FUNCTION ...]
-    [--rules FILE] [--verify [--contracts FILE]] [--format text|json]
+asyncblockcheck scan TARGET [--src-root DIR] [--entry MODULE:FUNCTION ... | --include-decorated]
+    [--rules FILE] [--verify [--contracts FILE]] [--format text|json|sarif]
     [--output FILE|-] [--require-complete]
     [--static-timeout-ms N] [--verify-timeout-ms N]
 asyncblockcheck compare BEFORE.json AFTER.json

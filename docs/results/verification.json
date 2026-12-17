@@ -14,7 +14,7 @@
     "demo:shared": "complete_within_scope",
     "demo:shared_possible": "complete_within_scope"
   },
-  "policy_digest": "56db3cc8329d757650593dc00a7a0722979a5e2e57f5df07b9082812070948ac",
+  "policy_digest": "c4f854c7010b25a80c385dbd4bbbf81d6b5c4dfa6e21fcb99caf0a667c9052e0",
   "limits": {
     "files": 1000,
     "contexts_per_entry": 1024,
@@ -29,12 +29,12 @@
     "smt_ms": 200
   },
   "stats": {
-    "files": 5,
+    "files": 6,
     "entries": 4,
     "contexts": 8,
-    "static_ms": 5.096,
-    "verify_ms": 34.81,
-    "elapsed_ms": 39.906
+    "static_ms": 14.103,
+    "verify_ms": 48.024,
+    "elapsed_ms": 62.127
   },
   "diagnostics": [
     {

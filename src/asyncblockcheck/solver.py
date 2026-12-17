@@ -14,6 +14,7 @@ from .domain import (
     MISSING,
     NONE,
     NUMBER,
+    PATH,
     UNKNOWN,
     UNBOUND,
     Atom,
@@ -105,7 +106,7 @@ class Solver:
             self.contexts.add(key)
         point = (key, pc)
         live = self.p.functions[key.fid].live[pc]
-        env = {k: v for k, v in env.items() if not k.startswith("#") or k in live}
+        env = {k: v for k, v in env.items() if k in live}
         old = self.states.get(point)
         merged = join(old, env, self.merge)
         if old != merged:
@@ -139,10 +140,10 @@ class Solver:
                 self.enqueue(point)
         return one(ref)
 
-    def consume(self, values, kind):
+    def consume(self, values, kind, *, wrap=True):
         out = EMPTY
         for ref in sorted(values, key=repr):
-            if ref.tag == "task" and kind == "await":
+            if ref.tag == "task" and (kind == "await" or not wrap):
                 result = self.subscribe(ref)
             elif ref.tag in ("coro", "thread", "sleep"):
                 self.subscribe(ref)
@@ -165,11 +166,47 @@ class Solver:
             else:
                 result = EMPTY
             out = self.merge(out, result)
-        if kind == "schedule":
+        if kind == "schedule" and wrap:
             task = self.ref("task")
             self.publish(task, out)
             return one(task)
         return out
+
+    def schedule_future(self, api, pos, kw, ctx):
+        # Scheduling is eager. Existing tasks supply their result summary
+        # without re-running the original coroutine. Only the aggregate list
+        # is published for gather, never a child's scalar return value.
+        if ctx != "LOOP":
+            self.gap("unsupported_model_call", f"{api} outside a known running loop")
+            return ANY
+        if api == "asyncio.gather":
+            if kw.keys() - {"return_exceptions"}:
+                self.gap("unsupported_model_call", "invalid gather arguments")
+                return EMPTY
+            returns = []
+            for group in pos:
+                if not any(v.tag in ("coro", "task", "sleep", "thread", "unknown") for v in group):
+                    self.gap("unsupported_model_call", "invalid gather argument")
+                    return EMPTY
+                returns.append(self.consume(group, "schedule", wrap=False))
+            # An awaited gather cannot continue normally past a raising child
+            # unless return_exceptions allows exceptions in the result.
+            catch = any(truth(v) is not False for v in kw.get("return_exceptions", EMPTY))
+            result = one(LIST) if all(returns) or catch else EMPTY
+        else:
+            param = "arg" if api == "asyncio.shield" else "coro_or_future"
+            if api == "asyncio.ensure_future" and "loop" in kw:
+                loop = kw.pop("loop")
+                if not loop <= one(NONE) | one(LOOP):
+                    self.gap("unsupported_model_call", "unknown target loop")
+                    return ANY
+            if len(pos) > 1 or bool(pos) == (param in kw) or kw.keys() - {param}:
+                self.gap("unsupported_model_call", f"invalid {api} arguments")
+                return EMPTY
+            result = self.consume(pos[0] if pos else kw[param], "schedule", wrap=False)
+        task = self.ref("task")
+        self.publish(task, result)
+        return one(task)
 
     def boundary(self, pos, kw, index, eager, source):
         if index >= len(pos):
@@ -236,6 +273,10 @@ class Solver:
         if api in policy.boundaries:
             b = policy.boundaries[api]
             return self.boundary(pos, kw, b["callback_arg"], b["dispatch"] == "eager", provenance)
+        if api in ("pathlib.Path", "pathlib.Path.joinpath"):
+            return one(PATH)
+        if api in ("asyncio.gather", "asyncio.ensure_future", "asyncio.shield"):
+            return self.schedule_future(api, pos, kw.copy(), ctx)
         if api == "asyncio.to_thread":
             return self.boundary(pos, kw, 0, False, provenance)
         if api == "asyncio.sleep":
@@ -249,10 +290,13 @@ class Solver:
                 self.gap("unsupported_model_call", "invalid sleep arguments")
                 return EMPTY
             return self.defer("sleep", target, pos, kw, provenance)
-        if api == "asyncio.get_running_loop":
+        if api in ("asyncio.get_running_loop", "asyncio.get_event_loop"):
             if pos or kw:
                 self.gap("unsupported_model_call", "invalid get_running_loop arguments")
                 return EMPTY
+            if api == "asyncio.get_event_loop" and ctx != "LOOP":
+                self.gap("unsupported_model_call", "event loop policy unknown")
+                return ANY
             return one(LOOP) if ctx == "LOOP" else EMPTY
         if api == "loop.set_default_executor":
             if not self.reconfigured:
@@ -263,16 +307,24 @@ class Solver:
             return one(NONE)
         if api == "loop.run_in_executor":
             self.executors.add(self.point)
+            if (
+                kw.keys() - {"executor", "func"}
+                or pos
+                and "executor" in kw
+                or len(pos) > 1
+                and "func" in kw
+            ):
+                self.gap("unsupported_model_call", "invalid executor arguments")
+                return EMPTY
             executor = pos[0] if pos else kw.get("executor", EMPTY)
             if self.reconfigured or executor != one(NONE):
                 self.gap("unknown_executor", "unrecognized executor")
                 if self.reconfigured or NONE not in executor:
                     return ANY
-            if not pos:
-                pos = [executor, kw.get("func", ANY)]
-                kw = {}
-            return self.boundary(pos, kw, 1, True, provenance)
-        if api in ("asyncio.run", "asyncio.create_task"):
+            if len(pos) < 2 and "func" in kw:
+                pos = [executor, kw["func"]]
+            return self.boundary(pos, {}, 1, True, provenance)
+        if api in ("asyncio.run", "asyncio.create_task", "loop.create_task"):
             start = api == "asyncio.run"
             if start == (ctx == "LOOP"):
                 return EMPTY
@@ -358,7 +410,8 @@ class Solver:
                 out = ANY
             case "Unary" | "Binary":
                 operator = args[0]
-                if operator not in {
+                path_div = operator == "Div" and read(args[1]) == one(PATH)
+                if not path_div and operator not in {
                     "Add",
                     "Sub",
                     "Mult",
@@ -388,6 +441,13 @@ class Solver:
                 out = EMPTY
                 for v in sorted(read(name), key=repr):
                     out = self.merge(out, self.call(v, pos, kw, key.context))
+            case "UnpackedCall":
+                self.gap("unsupported_syntax", "argument unpacking")
+                # The target may be known even though its arguments are opaque.
+                # Do not infer a worker boundary or a witness from this edge.
+                for v in sorted(read(args[0]), key=repr):
+                    if v.tag == "api" and v.data in self.p.policy.blocking:
+                        self.call(v, [], {}, key.context)
             case "Await":
                 out = self.consume(read(args[0]), "await")
             case "Gap" | "Patch":

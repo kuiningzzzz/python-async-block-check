@@ -193,7 +193,7 @@ def main():
     result["env"] = dict(
         os=platform.platform(),
         python=platform.python_version(),
-        **{n: version(n) for n in ("ruff", "z3-solver", "starlette")},
+        **{n: version(n) for n in ("asyncblockcheck", "ruff", "z3-solver", "starlette", "anyio")},
     )
     result["replay"] = command(sys.executable, str(ROOT / "tests/replay/test_probe.py"))
     starlette = distribution("starlette").locate_file("starlette")
@@ -204,6 +204,15 @@ def main():
         entries=r["entry_status"],
         alerts=len(r["diagnostics"]),
         gaps=Counter(g["kind"] for g in r["coverage_gaps"]),
+    )
+    # A second, larger package is a robustness check. This is not labeled data.
+    anyio = scan(distribution("anyio").locate_file("anyio"))
+    write(OUT / "anyio.json", anyio)
+    result["anyio"] = dict(
+        stats=anyio["stats"],
+        coverage=Counter(anyio["entry_status"].values()),
+        alerts=len(anyio["diagnostics"]),
+        gaps=Counter(g["kind"] for g in anyio["coverage_gaps"]),
     )
     write(OUT / "summary.json", result)
     print(json.dumps(result, indent=2))

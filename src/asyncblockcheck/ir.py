@@ -58,8 +58,8 @@ class Function:
             ):
                 nodes.extend(ast.iter_child_nodes(node))
 
-        # Backward liveness keeps discarded expression results out of the
-        # forward fixed point. Retain source locals for scope and binding.
+        # Kill dead locals as well as temporaries. Otherwise thousands of
+        # independent assignments consume quadratic space in the solver.
         def temps(items):
             for x in items:
                 if isinstance(x, tuple):
@@ -70,6 +70,8 @@ class Function:
         self.live = [set(temps(ins.args)) if ins.op != "Const" else set() for ins in self.code]
         pred = [[] for _ in self.code]
         for pc, ins in enumerate(self.code):
+            if ins.op == "Name" and ins.args[0] in self.locals:
+                self.live[pc].add(ins.args[0])
             if ins.op in ("Return", "Raise"):
                 continue
             targets = {"Jump": ins.args, "Branch": ins.args[1:]}.get(ins.op, (pc + 1,))

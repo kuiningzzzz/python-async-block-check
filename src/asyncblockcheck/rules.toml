@@ -39,3 +39,33 @@ symbol = "subprocess.run"
 category = "process"
 message = "等待子进程可能阻塞事件循环"
 hint = "考虑 asyncio.create_subprocess_exec 及异步等待"
+
+[[blocking]]
+symbol = "pathlib.Path.open"
+category = "file"
+message = "同步打开文件可能阻塞事件循环"
+hint = "将文件打开、读写和关闭一起移入工作线程"
+
+[[blocking]]
+symbol = "pathlib.Path.read_text"
+category = "file"
+message = "同步读取文本可能阻塞事件循环"
+hint = "可使用 await asyncio.to_thread(path.read_text, encoding=...)"
+
+[[blocking]]
+symbol = "pathlib.Path.read_bytes"
+category = "file"
+message = "同步读取文件可能阻塞事件循环"
+hint = "可使用 await asyncio.to_thread(path.read_bytes)"
+
+[[blocking]]
+symbol = "pathlib.Path.write_text"
+category = "file"
+message = "同步写入文本可能阻塞事件循环"
+hint = "可使用 await asyncio.to_thread(path.write_text, data, encoding=...)"
+
+[[blocking]]
+symbol = "pathlib.Path.write_bytes"
+category = "file"
+message = "同步写入文件可能阻塞事件循环"
+hint = "可使用 await asyncio.to_thread(path.write_bytes, data)"

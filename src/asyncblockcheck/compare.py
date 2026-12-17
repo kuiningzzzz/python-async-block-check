@@ -1,6 +1,7 @@
 """Compare only structured evidence from compatible scan reports."""
 
 import re
+from math import isfinite
 from collections import defaultdict
 
 from .report import FULL, PARTIAL
@@ -55,7 +56,9 @@ def validate(r):
     require(isinstance(r["entry_status"], dict) and r["entry_status"].keys() == set(entries))
     require(isinstance(r["stats"], dict) and isinstance(r["limits"], dict))
     for k in ("files", "entries", "contexts", "elapsed_ms"):
-        require(type(r["stats"][k]) in (int, float) and r["stats"][k] >= 0)
+        require(
+            type(r["stats"][k]) in (int, float) and isfinite(r["stats"][k]) and r["stats"][k] >= 0
+        )
     require(
         r["stats"]["entries"] == len(entries)
         and r["limits"]
@@ -86,6 +89,7 @@ def validate(r):
                 o["trace"][0]["caller"] == o["entry"]
                 and o["trace"][-1]["location"] == o["location"]
             )
+            require(all(a["callee"] == b["caller"] for a, b in zip(o["trace"], o["trace"][1:])))
             key = (o["entry"], o["anchor"], o["api"], location(o["location"]))
             identity = (o["entry"], o["context"], o["api"], key[-1])
             require(identity not in seen)
@@ -155,6 +159,7 @@ def compare(before, after):
     for key in sorted(left.keys() | right.keys()):
         entry, anchor = key
         a, b = left[key], right[key]
+        require(len({o["api"] for o in a + b}) == 1)
         old, new = [any(o["context"] == "LOOP" for o in side) for side in (a, b)]
         if not (old or new):
             continue
@@ -173,9 +178,12 @@ def compare(before, after):
         else:
             cls = "no_longer_reported"
             for o in b:
-                if o["context"] == "WORKER" and any(
-                    e["kind"] == "offload" and e["provenance"] in ("user_contract", "builtin_model")
-                    for e in o["trace"]
+                transfers = [e for e in o["trace"] if e["kind"] in ("offload", "run_loop")]
+                if (
+                    o["context"] == "WORKER"
+                    and transfers
+                    and transfers[-1]["kind"] == "offload"
+                    and transfers[-1]["provenance"] in ("user_contract", "builtin_model")
                 ):
                     cls = "offload_observed"
                     evidence = o["trace"]

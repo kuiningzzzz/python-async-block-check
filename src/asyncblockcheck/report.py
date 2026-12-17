@@ -35,14 +35,17 @@ def scan(
     contracts_path=None,
     static_timeout_ms=30000,
     verify_timeout_ms=30000,
+    include_decorated=False,
 ):
+    if entry and include_decorated:
+        raise ValueError("--include-decorated is for inferred entries only")
     if contracts_path and not verify:
         raise ValueError("--contracts requires --verify")
     policy = Policy(rules)
     start = perf_counter()
     deadline = start + static_timeout_ms / 1000
     p = Project(target, src_root, policy, deadline)
-    entries = p.select(entry)
+    entries = p.select(entry, include_decorated)
     specs = contracts(p, contracts_path)
     status = {}
     obs = []

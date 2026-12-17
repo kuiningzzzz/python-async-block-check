@@ -2,9 +2,23 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from .compare import compare
 from .report import PARTIAL, render, scan
+from .sarif import sarif
+
+
+def write_report(path, text):
+    # Stage beside the destination so replacing a report is atomic.
+    tmp = NamedTemporaryFile(dir=path.parent, delete=False)
+    staged = Path(tmp.name)
+    try:
+        with tmp:
+            tmp.write(text.encode("utf-8"))
+        staged.replace(path)
+    finally:
+        staged.unlink(missing_ok=True)
 
 
 def positive(arg):
@@ -21,6 +35,11 @@ def main(argv=None):
     s.add_argument("target")
     s.add_argument("--src-root")
     s.add_argument("--entry", action="append", nargs="+")
+    s.add_argument(
+        "--include-decorated",
+        action="store_true",
+        help="also scan original bodies of decorated async functions",
+    )
     s.add_argument("--rules")
     s.add_argument("--verify", action="store_true")
     s.add_argument("--contracts")
@@ -30,21 +49,27 @@ def main(argv=None):
     c.add_argument("before", type=Path)
     c.add_argument("after", type=Path)
     for cmd in (s, c):
-        cmd.add_argument("--format", choices=["json", "text"], default="text")
+        formats = ["json", "text", "sarif"] if cmd is s else ["json", "text"]
+        cmd.add_argument("--format", choices=formats, default="text")
         cmd.add_argument("--output", default="-")
         cmd.add_argument("--require-complete", action="store_true")
     opt = parser.parse_args(argv)
     try:
         if opt.output != "-":
-            dest = Path(opt.output).resolve()
+            path = Path(opt.output)
+            if path.is_symlink() or path.exists() and not path.is_file():
+                raise ValueError("output must be a regular file")
+            dest = path.resolve()
             sources = (
                 [opt.target, opt.contracts, opt.rules]
                 if opt.command == "scan"
                 else [opt.before, opt.after]
             )
-            if any(p and Path(p).resolve() == dest for p in sources) or (
-                opt.command == "scan" and dest.suffix.lower() == ".py" and dest.exists()
-            ):
+            if any(p and Path(p).resolve() == dest for p in sources) or dest.suffix.lower() in {
+                ".py",
+                ".pyi",
+                ".pyw",
+            }:
                 raise ValueError("refusing to overwrite source or input")
         if opt.command == "scan":
             entries = [v for group in opt.entry or [] for v in group]
@@ -57,6 +82,7 @@ def main(argv=None):
                 opt.contracts,
                 opt.static_timeout_ms,
                 opt.verify_timeout_ms,
+                include_decorated=opt.include_decorated,
             )
             issue = bool(result["diagnostics"])
         else:
@@ -64,15 +90,14 @@ def main(argv=None):
                 *(json.loads(p.read_text(encoding="utf-8")) for p in (opt.before, opt.after))
             )
             issue = bool(result["counts"]["introduced"])
+        data = sarif(result, opt.src_root or opt.target) if opt.format == "sarif" else result
         output = (
-            json.dumps(result, ensure_ascii=False, indent=2)
-            if opt.format == "json"
-            else render(result)
+            render(data) if opt.format == "text" else json.dumps(data, ensure_ascii=False, indent=2)
         ) + "\n"
         if opt.output == "-":
             sys.stdout.buffer.write(output.encode("utf-8"))
         else:
-            Path(opt.output).write_text(output, encoding="utf-8")
+            write_report(path, output)
         if opt.require_complete and result["status"] == PARTIAL:
             return 2
         return int(issue)

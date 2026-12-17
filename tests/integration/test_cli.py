@@ -100,3 +100,44 @@ def test_verify_cli():
         "checked_paths_unsat",
         "model_witness",
     ]
+
+
+def test_decorated_sarif(tmp_path):
+    p = tmp_path / "服务 app.py"
+    p.write_text(
+        'import time\ndef work(): time.sleep(0.05)\n@router.get("/")\nasync def main(): work()',
+        encoding="utf-8",
+    )
+    assert not cli("scan", p, code=2)
+    r = json.loads(
+        cli("scan", p, "--format", "sarif", "--include-decorated", "--require-complete", code=2)
+    )
+    assert r["version"] == "2.1.0"
+    run = r["runs"][0]
+    assert run["columnKind"] == "unicodeCodePoints" and run["properties"]["coverage"] == "partial"
+    assert run["invocations"][0]["toolExecutionNotifications"]
+    d = run["results"][0]
+    loc = d["locations"][0]["physicalLocation"]
+    assert loc["artifactLocation"]["uri"].endswith("%E6%9C%8D%E5%8A%A1%20app.py")
+    assert loc["region"]["startLine"] == 2
+    assert len(d["codeFlows"][0]["threadFlows"][0]["locations"]) == 2
+    assert d["ruleId"] == "AB001"
+
+
+def test_output_guard(tmp_path):
+    source = tmp_path / "source.py"
+    source.write_text("async def main(): pass")
+    base = tmp_path / "base.json"
+    cli("scan", source, "--format", "json", "--output", base)
+    original = base.read_bytes()
+    assert not cli("compare", base, base, "--output", source, code=2)
+    assert not cli("compare", base, base, "--output", base, code=2)
+    assert source.read_text() == "async def main(): pass"
+    assert base.read_bytes() == original
+
+
+def test_invalid_file_only(tmp_path):
+    p = tmp_path / "broken.py"
+    p.write_text("async def main(): foo(x=1,x=2)")
+    r = subprocess.run(["asyncblockcheck", "scan", p, "--verify"], capture_output=True)
+    assert r.returncode == 2 and not r.stdout and b"broken.py" in r.stderr

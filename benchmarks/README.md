@@ -26,8 +26,9 @@ ruff check --isolated --no-cache --select ASYNC210,ASYNC220,ASYNC221,ASYNC222,AS
 | --- | --- |
 | cases.json、summary.json | 逐例标签、命中、覆盖缺口、计时、汇总指标与探针证据 |
 | starlette.json | 从安装元数据定位 Starlette 0.46.2 的源码目录，用默认入口规则扫描 |
+| anyio.json | 扫描锁定的 AnyIO 分发包，回归检查多次传播混合实参时的稳定性。存档只保留 summary.json 中的统计，完整报告可由脚本重建 |
 | before、fixed、eager、dynamic 的 JSON | 四次正式 CLI 扫描 |
 | compare-*.json | 正确卸载、提前求值和动态调用三种对照 |
 | verification.json | 两组跨函数与列表对照的见证和路径 |
 
-复核方法和本次实测见 [实验报告](../docs/evaluation.md)。Starlette 仅作源码输入。回放脚本固定使用仓库的 trusted.py，不能传入自定义项目路径。
+复核方法和本次实测见 [实验报告](../docs/evaluation.md)。Starlette 和 AnyIO 仅作源码输入。回放脚本固定使用仓库的 trusted.py，不能传入自定义项目路径。

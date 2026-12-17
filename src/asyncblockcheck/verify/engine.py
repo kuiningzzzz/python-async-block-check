@@ -5,7 +5,7 @@ from time import perf_counter
 
 import z3 as z
 
-from ..domain import Atom, LOOP, NONE, OPS, UNKNOWN, literal
+from ..domain import Atom, LOOP, NONE, OPS, PATH, UNKNOWN, literal
 from ..models import Unsupported, bind
 from ..solver import edge
 
@@ -80,14 +80,22 @@ def boolean(x, heap):
     if isinstance(x, Atom):
         if x.tag == "array":
             return z.BoolVal(bool(heap[x.data]))
-        if x.tag in ("str", "NoneType"):
+        if x.tag in ("str", "bytes", "float", "NoneType"):
             return z.BoolVal(bool(x.data))
-        if x.tag in ("fn", "api", "loop", "coro", "sleep"):
+        if x.tag in ("fn", "api", "loop", "coro", "sleep", "path"):
             return z.BoolVal(True)
     raise Unsupported("unknown truth value")
 
 
 def binary(op, x, y):
+    if (
+        op == "Div"
+        and isinstance(x, Atom)
+        and x == PATH
+        and isinstance(y, Atom)
+        and y.tag in ("str", "path")
+    ):
+        return PATH
     if op in ("Eq", "NotEq", "Is", "IsNot"):
         if z.is_bool(x) and z.is_bool(y):
             same = x == y
@@ -301,8 +309,14 @@ class Engine:
                 return z.IntVal(len(path.heap[pos[0].data]))
             if pos[0].tag == "str":
                 return z.IntVal(len(pos[0].data))
-        if api == "asyncio.get_running_loop" and not pos and not kw:
+        if api in ("pathlib.Path", "pathlib.Path.joinpath") and not kw:
+            if all(isinstance(arg, Atom) and arg.tag in ("str", "path") for arg in pos):
+                return PATH
+            raise Unsupported("unknown path component")
+        if api in ("asyncio.get_running_loop", "asyncio.get_event_loop") and not pos and not kw:
             if not loop:
+                if api == "asyncio.get_event_loop":
+                    raise Unsupported("event loop policy unknown")
                 raise Dead()
             return LOOP
         if api == "asyncio.run" and len(pos) <= 1 and not kw.keys() - {"main", "debug"}:
@@ -393,7 +407,7 @@ class Engine:
                     env[name] = resolve(self.p.resolve(v))
             case "ReadAttr":
                 base = env[a[0]]
-                if not isinstance(base, Atom) or base.tag not in ("module", "loop"):
+                if not isinstance(base, Atom) or base.tag not in ("module", "loop", "path", "api"):
                     raise Unsupported("unknown attribute")
                 out = resolve(self.p.attr(base, a[1]))
             case "Const":

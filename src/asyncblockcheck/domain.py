@@ -13,6 +13,7 @@ UNBOUND = Atom("unbound")
 NUMBER = Atom("number")
 LIST = Atom("list")
 LOOP = Atom("loop")
+PATH = Atom("path")
 
 
 def literal(x):
@@ -20,7 +21,7 @@ def literal(x):
 
 
 NONE = literal(None)
-CONSTANTS = {"int", "bool", "NoneType", "str"}
+CONSTANTS = {"int", "bool", "NoneType", "str", "float", "bytes"}
 
 
 def one(v):
@@ -35,7 +36,7 @@ EMPTY = frozenset()
 def truth(v):
     if v.tag in CONSTANTS:
         return bool(v.data)
-    if v.tag in {"fn", "api", "module", "coro", "thread", "task", "loop", "sleep"}:
+    if v.tag in {"fn", "api", "module", "coro", "thread", "task", "loop", "sleep", "path"}:
         return True
     return None
 
@@ -56,6 +57,8 @@ OPS = {
 
 
 def compute(op, x, y=None):
+    if op == "Div" and x == PATH:
+        return PATH
     if op == "Not" and truth(x) is not None:
         return literal(not truth(x))
     if x.tag != "int" and y is None:
@@ -65,6 +68,9 @@ def compute(op, x, y=None):
             return literal(-x.data if op == "USub" else x.data)
         return UNKNOWN
     if x.tag not in CONSTANTS or y.tag not in CONSTANTS or op not in OPS:
+        return UNKNOWN
+    # Identity of compiler-interned literals cannot be inferred from AST object identity.
+    if op in ("Is", "IsNot") and x.tag == y.tag and x.tag in ("int", "str", "float", "bytes"):
         return UNKNOWN
     if op in ("Add", "Sub", "Mult") and (x.tag != "int" or y.tag != "int"):
         return UNKNOWN
@@ -79,6 +85,6 @@ def compute(op, x, y=None):
 def join(old, new, merge):
     if old is None:
         return new.copy()
-    return {
-        k: merge(old.get(k, MISSING), new.get(k, MISSING)) for k in sorted(old.keys() | new.keys())
-    }
+    # Deferred payloads combine integer positional slots and string keyword
+    # names. Dict union preserves insertion order without comparing unlike keys.
+    return {k: merge(old.get(k, MISSING), new.get(k, MISSING)) for k in old | new}

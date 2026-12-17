@@ -10,6 +10,13 @@ ASYNC = {
     "asyncio.sleep",
     "asyncio.run",
     "asyncio.create_task",
+    "asyncio.gather",
+    "asyncio.ensure_future",
+    "asyncio.shield",
+    "asyncio.get_event_loop",
+    "loop.create_task",
+    "pathlib.Path",
+    "pathlib.Path.joinpath",
     "asyncio.get_running_loop",
     "loop.run_in_executor",
     "loop.set_default_executor",
@@ -35,7 +42,7 @@ class Policy:
         self.load(read_toml(Path(__file__).with_name("rules.toml")), True)
         if path:
             self.load(read_toml(path), False)
-        self.digest = digest([self.blocking, self.boundaries, sorted(ASYNC), "async-semantics-v1"])
+        self.digest = digest([self.blocking, self.boundaries, sorted(ASYNC), "async-semantics-v2"])
 
     def load(self, data, builtin):
         if data.keys() - {"blocking", "worker_boundary"}:

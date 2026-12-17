@@ -1,0 +1,189 @@
+{
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/schemas/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "AsyncBlockCheck",
+          "rules": [
+            {
+              "id": "AB001",
+              "name": "BlockingCallInEventLoop",
+              "shortDescription": {
+                "text": "Blocking API reachable on the event loop"
+              }
+            }
+          ]
+        }
+      },
+      "columnKind": "unicodeCodePoints",
+      "results": [
+        {
+          "ruleId": "AB001",
+          "ruleIndex": 0,
+          "level": "warning",
+          "message": {
+            "text": "handlers:read_config → pathlib.Path.read_text  同步读取文本可能阻塞事件循环。可使用 await asyncio.to_thread(path.read_text, encoding=...)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/service/handlers.py"
+                },
+                "region": {
+                  "startLine": 9,
+                  "startColumn": 12,
+                  "endLine": 9,
+                  "endColumn": 70
+                }
+              }
+            }
+          ],
+          "codeFlows": [
+            {
+              "threadFlows": [
+                {
+                  "locations": [
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "examples/service/handlers.py"
+                          },
+                          "region": {
+                            "startLine": 9,
+                            "startColumn": 12,
+                            "endLine": 9,
+                            "endColumn": 70
+                          }
+                        },
+                        "message": {
+                          "text": "handlers:read_config → pathlib.Path.read_text (call, builtin_model)"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "entry": "handlers:read_config",
+            "api": "pathlib.Path.read_text",
+            "anchor": "400a7a333f760f80e98719b56a325c8563e4818265d8843f55a215851f5753ed",
+            "verification": "not_run"
+          }
+        },
+        {
+          "ruleId": "AB001",
+          "ruleIndex": 0,
+          "level": "warning",
+          "message": {
+            "text": "handlers:snapshot → pathlib.Path.read_text  同步读取文本可能阻塞事件循环。可使用 await asyncio.to_thread(path.read_text, encoding=...)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/service/handlers.py"
+                },
+                "region": {
+                  "startLine": 9,
+                  "startColumn": 12,
+                  "endLine": 9,
+                  "endColumn": 70
+                }
+              }
+            }
+          ],
+          "codeFlows": [
+            {
+              "threadFlows": [
+                {
+                  "locations": [
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "examples/service/handlers.py"
+                          },
+                          "region": {
+                            "startLine": 18,
+                            "startColumn": 18,
+                            "endLine": 18,
+                            "endColumn": 78
+                          }
+                        },
+                        "message": {
+                          "text": "handlers:snapshot → handlers:read_config (schedule, builtin_model)"
+                        }
+                      }
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "examples/service/handlers.py"
+                          },
+                          "region": {
+                            "startLine": 9,
+                            "startColumn": 12,
+                            "endLine": 9,
+                            "endColumn": 70
+                          }
+                        },
+                        "message": {
+                          "text": "handlers:read_config → pathlib.Path.read_text (call, builtin_model)"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "entry": "handlers:snapshot",
+            "api": "pathlib.Path.read_text",
+            "anchor": "400a7a333f760f80e98719b56a325c8563e4818265d8843f55a215851f5753ed",
+            "verification": "not_run"
+          }
+        }
+      ],
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "toolExecutionNotifications": [
+            {
+              "level": "warning",
+              "message": {
+                "text": "handlers:snapshot [decorated_entry] analyzing original body"
+              },
+              "locations": [
+                {
+                  "physicalLocation": {
+                    "artifactLocation": {
+                      "uri": "examples/service/handlers.py"
+                    },
+                    "region": {
+                      "startLine": 17,
+                      "startColumn": 1,
+                      "endLine": 18,
+                      "endColumn": 78
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "properties": {
+        "coverage": "partial",
+        "policyDigest": "c4f854c7010b25a80c385dbd4bbbf81d6b5c4dfa6e21fcb99caf0a667c9052e0"
+      }
+    }
+  ]
+}
