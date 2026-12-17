@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AsyncBlockCheck · 分析报告</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172d3e;--muted:#546b7b;--rule:#d9e2e7;--teal:#00695c;--paper:#fff;--wash:#f2f6f7}
+body{margin:0;background:var(--wash);color:var(--ink);font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main,header>div{width:min(1240px,94%);margin:auto}
+header{color:#f4fcff;background:#102939}
+header>div,.row,nav,.metric{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header>div{height:66px}
+.brand{font-size:18px;letter-spacing:-.5px}
+#mode{color:#acbfcb;border-left:1px solid #42606e;padding-left:14px}
+#coverage{margin-left:auto}
+h1,h2,h3,p{margin:0}
+h1{font-size:26px;letter-spacing:-.5px}
+h2{font-size:20px}
+h3{font-size:14px;margin:20px 0 10px}
+.title{margin:26px 0 18px;justify-content:space-between}
+small,.sub{color:var(--muted);font-size:13px}
+code,pre,.mono{font:13px/1.6 Consolas,monospace}
+button,input,select{font:inherit;color:inherit;background:white;border:1px solid var(--rule);border-radius:7px;padding:8px 12px;max-width:100%}
+button,select,summary{cursor:pointer}
+button:hover{background:#eaf4f3}
+:focus-visible{outline:3px solid #008d87;outline-offset:2px}
+#totals{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.metric{justify-content:space-between;padding:14px 20px;border:1px solid var(--rule);border-radius:10px;background:white;color:var(--muted)}
+.metric b{color:var(--ink);font-size:27px;font-variant-numeric:tabular-nums}
+.metric:first-child b{color:#b33721}
+#filters{margin:24px 0 14px}
+#query{flex:1;min-width:180px}
+nav{gap:4px;border-bottom:1px solid var(--rule);margin:18px 0}
+nav button{border:0;background:none;color:var(--muted);border-radius:0;padding:10px 16px;border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{font-weight:650;color:var(--teal);border-color:var(--teal)}
+#workspace{display:grid;grid-template-columns:minmax(270px,32%) minmax(0,1fr);gap:16px;align-items:start}
+.panel{border:1px solid var(--rule);border-radius:11px;background:white;overflow:hidden}
+#count{padding:12px 18px;color:var(--muted);font-size:13px;background:#f9fbfc}
+#list{max-height:65vh;overflow:auto}
+.item{display:block;text-align:left;border:0;border-radius:0;border-top:1px solid #e6ecee;width:100%;padding:15px 18px;overflow-wrap:anywhere}
+.item[aria-pressed=true]{background:#e7f5f2;box-shadow:inset 4px 0 var(--teal)}
+.item strong{font:600 15px/1.5 Consolas,monospace}
+.item small{display:block;margin-top:5px}
+.item .row{justify-content:space-between;gap:5px}
+#detail{padding:22px 26px;min-height:320px;overflow-wrap:anywhere}
+.badge{display:inline-block;font:600 12px/1.6 system-ui;padding:3px 9px;border-radius:5px;color:#35577a;background:#eaf1fa}
+.badge.good{color:#006251;background:#d6f5e9}
+.badge.bad{color:#9e321e;background:#ffe8df}
+.badge.warn{color:#815109;background:#fff0c8}
+.callout{background:#edf7f5;border-left:3px solid #15977c;padding:12px 16px;margin-top:16px;border-radius:4px}
+.path{list-style:none;padding:0;margin:6px 0 14px}
+.path li{padding:7px 0 12px 27px;position:relative}
+.path li:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--teal);position:absolute;left:4px;top:15px;z-index:1}
+.path li:not(:last-child):after{content:"";position:absolute;width:2px;left:7px;top:19px;bottom:-18px;background:var(--rule)}
+.path small{display:block;margin-top:3px}
+.path code{font-size:14px;font-weight:bold}
+details{border-top:1px solid var(--rule);padding:13px 0}
+summary{font-weight:650}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--wash);padding:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.side{min-width:0;border-radius:8px;padding:14px;border:1px solid var(--rule)}
+.side h3{margin-top:0}
+.tree{padding:18px;overflow:auto;max-height:62vh;background:radial-gradient(#d6e2e3 1px,transparent 1px) 0 0/18px 18px,#f8fbfb;border:1px solid var(--rule);border-radius:8px}
+.node{width:max-content;max-width:460px;background:white;border:1px solid #b5c6cf;border-radius:7px;padding:9px 14px;margin:6px 0;position:relative}
+.node small{display:block}
+.node .row{gap:8px}
+.node code{font-weight:bold}
+.node.end{border-color:#e8866f}
+.node.worker{border-color:#38ac91}
+.children{border-left:2px solid #97b0bb;padding-left:26px;margin-left:20px}
+.children>.node:before{content:"";position:absolute;top:20px;left:-27px;width:26px;border-top:2px solid #97b0bb}
+footer{padding:20px 0 38px;font-size:12px;color:var(--muted)}
+#scope:not(:empty){margin-top:12px;padding:10px 14px;background:#fff4d7}
+@media(max-width:780px){#totals{grid-template-columns:1fr 1fr}.metric{padding:9px 13px}#workspace,.pair{grid-template-columns:1fr}#list{max-height:32vh}#detail{padding:16px}#mode{display:none}nav button{padding:9px}.title{margin:16px 0}#filters>*{flex:auto}}
+@media print{#filters,nav,aside{display:none}#workspace{display:block}.tree{max-height:none}body{background:white}}
+</style>
+</head>
+<body>
+<header><div>
+<svg width="31" height="32" viewBox="0 0 32 32" fill="none" stroke="#55dfbc" stroke-width="3" stroke-linecap="round"><path d="M6 25V8M6 18Q25 18 25 9"/><circle cx="6" cy="6" r="3"/><circle cx="25" cy="6" r="3"/><circle cx="6" cy="26" r="3"/></svg>
+<strong class="brand">AsyncBlockCheck</strong><span id="mode"></span><span id="coverage"></span>
+</div></header>
+<main>
+<div class="title row"><h1 id="heading"></h1><span id="meta" class="sub"></span></div>
+<section id="totals"></section><div id="scope"></div>
+<nav id="tabs" aria-label="结果类型"></nav>
+<div id="filters" class="row">
+<input type="search" id="query" aria-label="搜索" placeholder="搜索函数、API 或文件路径">
+<select id="entry" aria-label="入口"><option value="">全部入口</option></select>
+<select id="filter" aria-label="分类"></select>
+<button id="reset">重置筛选</button>
+</div>
+<div id="workspace">
+<aside class="panel"><div id="count" aria-live="polite"></div><div id="list"></div></aside>
+<article id="detail" class="panel"></article>
+</div>
+<footer>静态分析仅反映当前模型和入口。核对覆盖缺口后再判断风险。模型见证未执行目标代码。</footer>
+</main>
+<script id="payload" type="application/json">{"call_graph":{"demo:impossible":[{"kind":"call","caller":"demo:impossible","callee":"demo:wait_on_nonpositive","location":{"file":"demo.py","line":16,"column":9,"end_line":16,"end_column":31},"provenance":"source","context":"LOOP","caller_context":"LOOP"},{"kind":"call","caller":"demo:wait_on_nonpositive","callee":"time.sleep","location":{"file":"demo.py","line":6,"column":9,"end_line":6,"end_column":22},"provenance":"builtin_model","context":"LOOP","caller_context":"LOOP","blocking":true}],"demo:possible":[{"kind":"call","caller":"demo:possible","callee":"demo:wait_on_nonpositive","location":{"file":"demo.py","line":11,"column":9,"end_line":11,"end_column":35},"provenance":"source","context":"LOOP","caller_context":"LOOP"},{"kind":"call","caller":"demo:wait_on_nonpositive","callee":"time.sleep","location":{"file":"demo.py","line":6,"column":9,"end_line":6,"end_column":22},"provenance":"builtin_model","context":"LOOP","caller_context":"LOOP","blocking":true}],"demo:shared":[{"kind":"call","caller":"demo:shared","callee":"demo:disable","location":{"file":"demo.py","line":27,"column":9,"end_line":27,"end_column":23},"provenance":"source","context":"LOOP","caller_context":"LOOP"},{"kind":"call","caller":"demo:shared","callee":"time.sleep","location":{"file":"demo.py","line":29,"column":9,"end_line":29,"end_column":22},"provenance":"builtin_model","context":"LOOP","caller_context":"LOOP","blocking":true}],"demo:shared_possible":[{"kind":"call","caller":"demo:shared_possible","callee":"demo:disable","location":{"file":"demo.py","line":35,"column":9,"end_line":35,"end_column":25},"provenance":"source","context":"LOOP","caller_context":"LOOP"},{"kind":"call","caller":"demo:shared_possible","callee":"time.sleep","location":{"file":"demo.py","line":37,"column":9,"end_line":37,"end_column":22},"provenance":"builtin_model","context":"LOOP","caller_context":"LOOP","blocking":true}]},"schema":"asyncblockcheck.scan","status":"complete_within_scope","entry_mode":"inferred","entries":["demo:impossible","demo:possible","demo:shared","demo:shared_possible"],"entry_status":{"demo:impossible":"complete_within_scope","demo:possible":"complete_within_scope","demo:shared":"complete_within_scope","demo:shared_possible":"complete_within_scope"},"routes":{},"policy_digest":"dc0964831491a545b4c43db8d6d76b62c5af6a143c2997f3807242a7595307f7","limits":{"files":1000,"contexts_per_entry":1024,"values":64,"static_timeout_ms":30000,"verify_timeout_ms":30000,"call_depth":4,"back_edges":2,"paths":32,"steps":2000,"candidate_ms":2000,"smt_ms":200},"stats":{"files":7,"entries":4,"contexts":8,"static_ms":7.18,"verify_ms":32.534,"elapsed_ms":39.714},"diagnostics":[{"entry":"demo:impossible","context":"LOOP","api":"time.sleep","location":{"file":"demo.py","line":6,"column":9,"end_line":6,"end_column":22},"anchor":"1f36ccfeb8b6ba37571856334bcb7799086ad2974340f28bb64339cbe4c763ff","trace":[{"kind":"call","caller":"demo:impossible","callee":"demo:wait_on_nonpositive","location":{"file":"demo.py","line":16,"column":9,"end_line":16,"end_column":31},"provenance":"source"},{"kind":"call","caller":"demo:wait_on_nonpositive","callee":"time.sleep","location":{"file":"demo.py","line":6,"column":9,"end_line":6,"end_column":22},"provenance":"builtin_model"}],"rule":"AB001","message":"\u540c\u6b65\u4f11\u7720\u53ef\u80fd\u963b\u585e\u4e8b\u4ef6\u5faa\u73af","hint":"\u5728\u534f\u7a0b\u4e2d\u4f7f\u7528 await asyncio.sleep(...)","category":"sleep","verification":{"status":"checked_paths_unsat","inputs":null,"input_contract":{"n":{"type":"int","min":-100,"max":100}},"checked_paths":3,"reasons":[],"witness_trace":[]}},{"entry":"demo:possible","context":"LOOP","api":"time.sleep","location":{"file":"demo.py","line":6,"column":9,"end_line":6,"end_column":22},"anchor":"1f36ccfeb8b6ba37571856334bcb7799086ad2974340f28bb64339cbe4c763ff","trace":[{"kind":"call","caller":"demo:possible","callee":"demo:wait_on_nonpositive","location":{"file":"demo.py","line":11,"column":9,"end_line":11,"end_column":35},"provenance":"source"},{"kind":"call","caller":"demo:wait_on_nonpositive","callee":"time.sleep","location":{"file":"demo.py","line":6,"column":9,"end_line":6,"end_column":22},"provenance":"builtin_model"}],"rule":"AB001","message":"\u540c\u6b65\u4f11\u7720\u53ef\u80fd\u963b\u585e\u4e8b\u4ef6\u5faa\u73af","hint":"\u5728\u534f\u7a0b\u4e2d\u4f7f\u7528 await asyncio.sleep(...)","category":"sleep","verification":{"status":"model_witness","inputs":{"n":1},"input_contract":{"n":{"type":"int","min":-100,"max":100}},"checked_paths":1,"reasons":[],"witness_trace":[{"kind":"branch_true","caller":"demo:possible","callee":null,"location":{"file":"demo.py","line":10,"column":8,"end_line":10,"end_column":13},"provenance":"source"},{"kind":"call","caller":"demo:possible","callee":"demo:wait_on_nonpositive","location":{"file":"demo.py","line":11,"column":9,"end_line":11,"end_column":35},"provenance":"source"},{"kind":"branch_true","caller":"demo:wait_on_nonpositive","callee":null,"location":{"file":"demo.py","line":5,"column":8,"end_line":5,"end_column":14},"provenance":"source"},{"kind":"call","caller":"demo:wait_on_nonpositive","callee":"time.sleep","location":{"file":"demo.py","line":6,"column":9,"end_line":6,"end_column":22},"provenance":"builtin_model"}]}},{"entry":"demo:shared","context":"LOOP","api":"time.sleep","location":{"file":"demo.py","line":29,"column":9,"end_line":29,"end_column":22},"anchor":"91b25ad17d3faf780b4568bc7b0d1153e57dbe1f82532d9e0776a639cea17593","trace":[{"kind":"call","caller":"demo:shared","callee":"time.sleep","location":{"file":"demo.py","line":29,"column":9,"end_line":29,"end_column":22},"provenance":"builtin_model"}],"rule":"AB001","message":"\u540c\u6b65\u4f11\u7720\u53ef\u80fd\u963b\u585e\u4e8b\u4ef6\u5faa\u73af","hint":"\u5728\u534f\u7a0b\u4e2d\u4f7f\u7528 await asyncio.sleep(...)","category":"sleep","verification":{"status":"checked_paths_unsat","inputs":null,"input_contract":{"flag":{"type":"bool"}},"checked_paths":5,"reasons":[],"witness_trace":[]}},{"entry":"demo:shared_possible","context":"LOOP","api":"time.sleep","location":{"file":"demo.py","line":37,"column":9,"end_line":37,"end_column":22},"anchor":"80f31864a13fc1d496ce247765092ed974c4c3f3a8e09712f9672c65f273c251","trace":[{"kind":"call","caller":"demo:shared_possible","callee":"time.sleep","location":{"file":"demo.py","line":37,"column":9,"end_line":37,"end_column":22},"provenance":"builtin_model"}],"rule":"AB001","message":"\u540c\u6b65\u4f11\u7720\u53ef\u80fd\u963b\u585e\u4e8b\u4ef6\u5faa\u73af","hint":"\u5728\u534f\u7a0b\u4e2d\u4f7f\u7528 await asyncio.sleep(...)","category":"sleep","verification":{"status":"model_witness","inputs":{"flag":true},"input_contract":{"flag":{"type":"bool"}},"checked_paths":1,"reasons":[],"witness_trace":[{"kind":"branch_true","caller":"demo:shared_possible","callee":null,"location":{"file":"demo.py","line":34,"column":8,"end_line":34,"end_column":12},"provenance":"source"},{"kind":"call","caller":"demo:shared_possible","callee":"demo:disable","location":{"file":"demo.py","line":35,"column":9,"end_line":35,"end_column":25},"provenance":"source"},{"kind":"branch_true","caller":"demo:shared_possible","callee":null,"location":{"file":"demo.py","line":36,"column":8,"end_line":36,"end_column":12},"provenance":"source"},{"kind":"branch_true","caller":"demo:shared_possible","callee":null,"location":{"file":"demo.py","line":36,"column":8,"end_line":36,"end_column":31},"provenance":"source"},{"kind":"call","caller":"demo:shared_possible","callee":"time.sleep","location":{"file":"demo.py","line":37,"column":9,"end_line":37,"end_column":22},"provenance":"builtin_model"}]}}],"observations":[{"entry":"demo:impossible","context":"LOOP","api":"time.sleep","location":{"file":"demo.py","line":6,"column":9,"end_line":6,"end_column":22},"anchor":"1f36ccfeb8b6ba37571856334bcb7799086ad2974340f28bb64339cbe4c763ff","trace":[{"kind":"call","caller":"demo:impossible","callee":"demo:wait_on_nonpositive","location":{"file":"demo.py","line":16,"column":9,"end_line":16,"end_column":31},"provenance":"source"},{"kind":"call","caller":"demo:wait_on_nonpositive","callee":"time.sleep","location":{"file":"demo.py","line":6,"column":9,"end_line":6,"end_column":22},"provenance":"builtin_model"}]},{"entry":"demo:possible","context":"LOOP","api":"time.sleep","location":{"file":"demo.py","line":6,"column":9,"end_line":6,"end_column":22},"anchor":"1f36ccfeb8b6ba37571856334bcb7799086ad2974340f28bb64339cbe4c763ff","trace":[{"kind":"call","caller":"demo:possible","callee":"demo:wait_on_nonpositive","location":{"file":"demo.py","line":11,"column":9,"end_line":11,"end_column":35},"provenance":"source"},{"kind":"call","caller":"demo:wait_on_nonpositive","callee":"time.sleep","location":{"file":"demo.py","line":6,"column":9,"end_line":6,"end_column":22},"provenance":"builtin_model"}]},{"entry":"demo:shared","context":"LOOP","api":"time.sleep","location":{"file":"demo.py","line":29,"column":9,"end_line":29,"end_column":22},"anchor":"91b25ad17d3faf780b4568bc7b0d1153e57dbe1f82532d9e0776a639cea17593","trace":[{"kind":"call","caller":"demo:shared","callee":"time.sleep","location":{"file":"demo.py","line":29,"column":9,"end_line":29,"end_column":22},"provenance":"builtin_model"}]},{"entry":"demo:shared_possible","context":"LOOP","api":"time.sleep","location":{"file":"demo.py","line":37,"column":9,"end_line":37,"end_column":22},"anchor":"80f31864a13fc1d496ce247765092ed974c4c3f3a8e09712f9672c65f273c251","trace":[{"kind":"call","caller":"demo:shared_possible","callee":"time.sleep","location":{"file":"demo.py","line":37,"column":9,"end_line":37,"end_column":22},"provenance":"builtin_model"}]}],"coverage_gaps":[]}</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const data=JSON.parse($('payload').textContent), diff=!!data.changes;
+const names={introduced:'新增',persistent:'持续告警',offload_observed:'已观察到卸载',no_longer_reported:'不再报告',
+  inconclusive:'无法确定',ambiguous:'锚点多义',model_witness:'有见证',checked_paths_unsat:'已查路径无解',not_run:'未验证',
+  call:'调用',offload:'线程卸载',schedule:'调度',run_loop:'启动循环',await:'等待',branch_true:'条件成立',branch_false:'条件不成立'};
+function add(parent,tag,text,cls){
+  const el=document.createElement(tag);
+  if(text!==undefined)el.textContent=text;
+  if(cls)el.className=cls;
+  parent.append(el);return el;
+}
+function badge(el,value,tone){
+  const color=tone||(['LOOP','introduced','persistent'].includes(value)?'bad':
+    ['inconclusive','ambiguous','partial'].includes(value)?'warn':
+    ['WORKER','offload_observed','model_witness'].includes(value)?'good':'');
+  return add(el,'span',Object.hasOwn(names,value)?names[value]:value,'badge '+color);
+}
+const loc=l=>l?l.file+':'+l.line+':'+l.column:'无位置';
+const title=r=>r.api||r.detail||r.kind||r.entry;
+const kind=r=>r.classification||r.verification?.status||r.context||r.kind;
+const place=r=>r.location||r.after_locations?.[0]||r.before_locations?.[0];
+const good=data.status!=='partial';
+badge($('coverage'),good?'范围内完整':'部分覆盖',good?'good':'warn');
+$('mode').textContent=diff?'COMPARE':'SCAN  /  AB001';
+$('heading').textContent=diff?'修复前后对照':'异步阻塞分析';
+const sides=diff?data.sides:[data], entries=sides[0].entries;
+$('meta').textContent=entries.length+' 个入口  ·  '+(diff?'基线与修改版':data.stats.files+' 个文件  ·  '+data.stats.elapsed_ms.toFixed(1)+' ms');
+const metrics=diff?[['新增告警',data.counts.introduced],['持续告警',data.counts.persistent],['已观察到卸载',data.counts.offload_observed],['待核对',data.counts.ambiguous+data.counts.inconclusive]]:
+  [['阻塞告警',data.diagnostics.length],['工作线程观察',data.observations.filter(o=>o.context==='WORKER').length],
+  ['模型见证',data.diagnostics.filter(o=>o.verification.status==='model_witness').length],['覆盖缺口',data.coverage_gaps.length]];
+for(const [k,v] of metrics){const m=add($('totals'),'div',k,'metric');add(m,'b',v)}
+if(data.incremental){
+  const i=data.incremental;
+  $('scope').textContent='增量扫描 · '+i.base.slice(0,12)+' · '+i.changed_files.length+' 个变更文件 · 跳过 '+i.skipped_entries.length+' 个入口 '+(i.fallback||'');
+}
+if(data.notes?.length)$('scope').textContent=data.notes.join(' · ');
+for(const e of entries)$('entry').add(new Option(e,e));
+const gaps=sides.flatMap((s,i)=>s.coverage_gaps.map(g=>({...g,side:diff?['基线','修改版'][i]:''})));
+const tabs=diff?{'变更':data.changes,'覆盖缺口':gaps}:
+  {'告警':data.diagnostics,'线程观察':data.observations,'调用图':entries.map(entry=>({entry})), '覆盖缺口':gaps};
+let active,selected;
+function trace(el,steps,label){
+  if(!steps?.length)return;
+  if(label)add(el,'h3',label);
+  const ol=add(el,'ol',undefined,'path');
+  add(add(ol,'li'),'code',steps[0].caller);
+  for(const e of steps){
+    const li=add(ol,'li'),row=add(li,'div',undefined,'row');
+    badge(row,e.kind);add(row,'code',e.callee||e.caller);
+    add(li,'small',loc(e.location)+' · '+e.provenance);
+  }
+}
+function graph(el,entry){
+  const edges=data.call_graph[entry]||[],adj=new Map();
+  for(const e of edges){
+    const key=e.caller+' '+e.caller_context;
+    if(!adj.has(key))adj.set(key,new Map());
+    adj.get(key).set(JSON.stringify(e),e);
+  }
+  const ctx=edges.find(e=>e.caller===entry)?.caller_context;
+  add(el,'p','点击节点展开或收起。按函数与线程合并，↺ 表示递归。','sub');
+  const tree=add(el,'div',undefined,'tree');
+  let budget=24;
+  function draw(parent,name,context,ancestors,step){
+    const key=name+' '+context, cycle=ancestors.has(key);
+    const children=cycle||step?.blocking?null:adj.get(key);
+    const box=add(parent,children?'button':'div',undefined,'node '+(context==='WORKER'?'worker':step?.blocking?'end':''));
+    const row=add(box,'div',undefined,'row');
+    const arrow=add(row,'b',cycle?'↺':children?'▸':'•');
+    add(row,'code',name);
+    if(context)badge(row,context);
+    if(step)add(box,'small',names[step.kind]+' · '+loc(step.location));
+    if(!children)return;
+    const group=add(parent,'div',undefined,'children');group.hidden=true;
+    box.setAttribute('aria-expanded','false');
+    box.onclick=()=>{
+      group.hidden=!group.hidden;
+      box.setAttribute('aria-expanded',String(!group.hidden)); arrow.textContent=group.hidden?'▸':'▾';
+      if(!group.hidden&&!group.childElementCount){
+        const seen=new Set(ancestors);seen.add(key);
+        for(const e of children.values())draw(group,e.callee,e.context,seen,e);
+      }
+    };
+    if(ancestors.size<4&&budget-->0)box.click();
+  }
+  draw(tree,entry,ctx,new Set());
+  if(!edges.length)add(el,'p','此入口未发现已解析的执行边。','sub');
+}
+function inspect(r){
+  const el=$('detail');el.replaceChildren();
+  if(!r){add(el,'h2','暂无匹配结果');add(el,'p','可调整筛选条件或查看其他分类。','sub');return}
+  const row=add(el,'div',undefined,'row');
+  if(r.kind){
+    badge(row,r.side||'覆盖缺口','warn');add(row,'h2',r.kind);
+    add(el,'p',r.entry||'全局');add(el,'code',loc(r.location));add(el,'pre',r.detail);return;
+  }
+  if(active==='调用图'){
+    add(row,'h2',r.entry);graph(el,r.entry);return;
+  }
+  badge(row,r.classification||r.context);add(row,'h2',title(r));
+  add(el,'p',r.entry,'mono');
+  if(diff){
+    const pair=add(el,'div',undefined,'pair');
+    sides.forEach((s,i)=>{
+      const panel=add(pair,'div',undefined,'side');
+      add(panel,'h3',i?'修改版':'基线');
+      const found=s.observations.filter(o=>o.entry===r.entry&&o.anchor===r.anchor);
+      if(!found.length)add(panel,'p','无匹配观察','sub');
+      for(const o of found){badge(panel,o.context);add(panel,'p',loc(o.location),'mono');trace(panel,o.trace)}
+    });
+    add(el,'p','锚点  '+r.anchor,'sub');return;
+  }
+  add(el,'p',loc(r.location),'sub');
+  for(const route of data.routes?.[r.entry]||[])add(el,'code',route.framework+' · '+route.method+' '+(route.path||'?'));
+  if(r.hint)add(el,'div',r.message+'。'+r.hint,'callout');
+  trace(el,r.trace,'静态候选链');
+  const v=r.verification;
+  if(v){
+    const line=add(el,'div',undefined,'row');badge(line,v.status);add(line,'small','检查路径 '+v.checked_paths);
+    if(v.inputs!==null)add(el,'pre','入口输入  '+JSON.stringify(v.inputs));
+    if(v.reasons.length)add(el,'p',v.reasons.join(' · '),'sub');
+    if(v.input_contract){
+      const det=add(el,'details');add(det,'summary','输入约定与假设');
+      add(det,'pre',JSON.stringify(v.input_contract,null,2)+'\n'+(v.assumptions||[]).join(' · '));
+    }
+    if(v.witness_trace.length){
+      const det=add(el,'details');add(det,'summary','见证执行路径');trace(det,v.witness_trace);
+    }
+  }
+  const go=add(el,'button','查看入口调用图 →');
+  go.onclick=()=>{$('entry').value=r.entry;$('query').value='';activate('调用图')};
+}
+function render(){
+  const q=$('query').value.toLowerCase().trim(), f=$('filter').value,e=$('entry').value;
+  const rows=tabs[active].filter(r=>(!e||e===r.entry)&&(!f||kind(r)===f)&&
+    (!q||[r.entry,title(r),loc(place(r)),r.kind,r.message,...(r.trace||[]).map(s=>s.callee)].join(' ').toLowerCase().includes(q)));
+  $('count').textContent=rows.length+' 条结果';
+  const list=$('list'); list.replaceChildren();list.scrollTop=0;selected=null;
+  let index=0;
+  function batch(){
+    for(const r of rows.slice(index,index+100)){
+      const btn=add(list,'button',undefined,'item'),h=add(btn,'div',undefined,'row');
+      add(h,'strong',r.kind||title(r));if(kind(r))badge(h,kind(r));
+      if(active!=='调用图')add(btn,'small',(r.side||'')+' '+(r.entry||'全局')+' · '+loc(place(r)));
+      btn.onclick=()=>{selected?.setAttribute('aria-pressed','false');selected=btn;btn.setAttribute('aria-pressed','true');inspect(r)};
+      if(!selected)btn.click();
+    }
+    index+=100;
+    if(index<rows.length){const more=add(list,'button','加载更多','item');more.onclick=()=>{more.remove();batch()}}
+  }
+  batch();if(!selected)inspect(null);
+}
+function activate(name){
+  active=name;
+  for(const btn of $('tabs').children)btn.setAttribute('aria-pressed',String(btn.dataset.tab===name));
+  const filter=$('filter');filter.replaceChildren(new Option('全部分类',''));
+  for(const v of new Set(tabs[name].map(kind).filter(Boolean)))filter.add(new Option(Object.hasOwn(names,v)?names[v]:v,v));
+  filter.hidden=filter.options.length===1;render();
+}
+for(const [name,rows] of Object.entries(tabs)){
+  const btn=add($('tabs'),'button',name+'  '+rows.length);btn.dataset.tab=name;btn.onclick=()=>activate(name);
+}
+$('query').oninput=render;$('entry').onchange=render;$('filter').onchange=render;
+$('reset').onclick=()=>{$('query').value='';$('entry').value='';activate(active)};
+activate(Object.keys(tabs).find(k=>tabs[k].length)||Object.keys(tabs)[0]);
+</script>
+</body>
+</html>

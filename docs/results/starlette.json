@@ -18,7 +18,8 @@
     "requests:empty_receive": "complete_within_scope",
     "requests:empty_send": "complete_within_scope"
   },
-  "policy_digest": "c4f854c7010b25a80c385dbd4bbbf81d6b5c4dfa6e21fcb99caf0a667c9052e0",
+  "routes": {},
+  "policy_digest": "dc0964831491a545b4c43db8d6d76b62c5af6a143c2997f3807242a7595307f7",
   "limits": {
     "files": 1000,
     "contexts_per_entry": 1024,
@@ -36,9 +37,9 @@
     "files": 34,
     "entries": 6,
     "contexts": 5,
-    "static_ms": 160.354,
+    "static_ms": 200.952,
     "verify_ms": 0,
-    "elapsed_ms": 160.354
+    "elapsed_ms": 200.952
   },
   "diagnostics": [],
   "observations": [],

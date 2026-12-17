@@ -1,8 +1,8 @@
 # AsyncBlockCheck 实验与复核
 
-2026-12-17 在 Windows 11、CPython 3.12.10 上复测 AsyncBlockCheck 1.1.0，Z3 Python 绑定 4.13.4.0、Ruff 0.12.2、Starlette 0.46.2、AnyIO 4.16.0。使用 [锁文件](../uv.lock) 与 [复现脚本](../benchmarks/run.py)，执行 `uv run --frozen python benchmarks/run.py`。以下数据来自 [本次汇总](results/summary.json)，计时随机器和系统负载变化。
+2026-12-17 在 Windows 11、CPython 3.12.10 上复测 AsyncBlockCheck 1.2.0，Z3 Python 绑定 4.13.4.0、Ruff 0.12.2、Starlette 0.46.2、AnyIO 4.16.0。使用 [锁文件](../uv.lock) 与 [复现脚本](../benchmarks/run.py)，执行 `uv run --frozen python benchmarks/run.py`。以下数据来自 [本次汇总](results/summary.json)，计时随机器和系统负载变化。
 
-另在 WSL2 Ubuntu、CPython 3.12.3 的临时目录安装 1.1.0 wheel，并用锁文件中的 SHA-256 校验依赖包。Windows 和 Ubuntu 各通过 96 个测试。两个环境复跑的标注集分类指标、验证状态计数和可信回放结果一致。SARIF 示例通过 OASIS 2.1.0 JSON Schema 校验，未测试外部平台上传。
+另在 WSL2 Ubuntu、CPython 3.12.3 的临时目录安装 1.2.0 wheel，并用锁文件中的 SHA-256 校验依赖包。Windows 和 Ubuntu 各通过 112 个测试。两个环境复跑的标注集分类指标、验证状态计数和可信回放结果一致。SARIF 示例通过 OASIS 2.1.0 JSON Schema 校验，未测试外部平台上传。
 
 ## 1. 标注集与基线
 
@@ -24,13 +24,13 @@
 
 26 条静态诊断中，20 条有模型，3 条为 checked_paths_unsat，3 条为 inconclusive。三条无见证且完成检查的候选共检查 5 条终结路径，包括走向其他出口或发生越界的路径。此数按候选累加，不能解释为删除了 5 条诊断。三条不确定分别受限于字符串列表实参、任务调度和调用深度上限。验证不会改变扫描退出码。
 
-对 38 例逐例预热，取各模式五次耗时中位数后求和。静态为 40.29 ms，开启验证为 105.46 ms，增加 65.17 ms。样例短小，不能据此推算大型服务耗时。1.1 保留相同的标注集，分类指标与 1.0 相同。新增路径和调度模型另由 [应用场景回归测试](../tests/unit/test_application.py) 检查，不将单元测试混入准确率统计。
+对 38 例逐例预热，取各模式五次耗时中位数后求和。静态为 37.18 ms，开启验证为 99.87 ms，增加 62.69 ms。样例短小，不能据此推算大型服务耗时。1.2 保留相同的标注集，分类指标与 1.0 相同。新增路径和调度模型另由 [应用场景回归测试](../tests/unit/test_application.py) 检查，不将单元测试混入准确率统计。
 
 [可信回放](../tests/replay/test_probe.py) 实测 1 / 1 通过。唯一白名单夹具 [trusted.py](../tests/fixtures/trusted.py) 在入口传入模型值 `n=3`，执行 `wait(n-1)`，探针在第 6 行收到 `(2,)`。检查了源文件、行号、实参及线程标识，线程与事件循环相同。报告列号 9 来自静态坐标。其余模型未做动态回放。
 
 ## 3. Starlette 人工复核
 
-扫描 PyPI 分发版本 Starlette 0.46.2 的包目录，以该目录为源码根，默认推断无装饰器的顶层异步函数。共索引 34 个 Python 文件，选择 6 个入口，耗时 160.354 ms，0 条 AB001。共 15 条覆盖记录，其中 unsupported_syntax 11 条、unresolved_call 3 条、unsupported_model_call 1 条。一次操作可能引发多条记录。见 [扫描原文](results/starlette.json)。
+扫描 PyPI 分发版本 Starlette 0.46.2 的包目录，以该目录为源码根，默认推断无装饰器的顶层异步函数。共索引 34 个 Python 文件，选择 6 个入口，耗时 200.952 ms，0 条 AB001。共 15 条覆盖记录，其中 unsupported_syntax 11 条、unresolved_call 3 条、unsupported_model_call 1 条。一次操作可能引发多条记录。见 [扫描原文](results/starlette.json)。
 
 | 入口 | 源码复核 | 覆盖 |
 | --- | --- | --- |
@@ -44,9 +44,9 @@
 
 ## 4. AnyIO 稳定性复测
 
-AnyIO 4.16.0 的包目录含 46 个 Python 文件。复查时曾在协程载荷合并处触发 TypeError。位置参数槽位为整数，关键字参数名为字符串，对混合键进行排序会失败。1.1 改用保持插入顺序的字典并集。复测分析了 52 个推断入口、115 个函数上下文，耗时 391.195 ms，0 条 AB001。
+AnyIO 4.16.0 的包目录含 46 个 Python 文件。复查时曾在协程载荷合并处触发 TypeError。位置参数槽位为整数，关键字参数名为字符串，对混合键进行排序会失败。1.1 改用保持插入顺序的字典并集。复测分析了 52 个推断入口、116 个函数上下文，耗时 375.039 ms，0 条 AB001。
 
-**52 个入口均为部分覆盖。** 其中生成器、动态后端加载和未解析的第三方调用尤其常见。按入口和源码位置统计，出现 782 条 unsupported_syntax、236 条 unresolved_call、39 条 unsupported_model_call 和 1 条全局 decorated_entry。同一库函数可被多个入口触达，记录数不能解释为独立问题数。这项实验验证了工具能完成扫描，不能推断 AnyIO 的阻塞缺陷数量。完整报告由脚本生成至 `benchmarks/output/anyio.json`。
+**52 个入口均为部分覆盖。** 其中生成器、动态后端加载和未解析的第三方调用尤其常见。按入口和源码位置统计，出现 788 条 unsupported_syntax、216 条 unresolved_call、39 条 unsupported_model_call 和 1 条全局 decorated_entry。同一库函数可被多个入口触达，记录数不能解释为独立问题数。这项实验验证了工具能完成扫描，不能推断 AnyIO 的阻塞缺陷数量。完整报告由脚本生成至 `benchmarks/output/anyio.json`。
 
 ## 5. 答辩演示顺序
 

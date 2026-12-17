@@ -610,3 +610,11 @@ class Solver:
                     trace=trace,
                 )
         return list(obs.values())
+
+    def graph(self):
+        """All discovered execution edges, including alternatives to the shortest trace."""
+        for key, children in self.edges.items():
+            for child, step in children.items():
+                yield dict(step, context=child.context, caller_context=key.context)
+        for (key, ctx, _, _), (step, _) in self.facts.items():
+            yield dict(step, context=ctx, caller_context=key.context, blocking=True)

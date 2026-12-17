@@ -40,6 +40,7 @@ def scan(
     include_methods=False,
     frameworks=False,
     since=None,
+    graph=False,
 ):
     if entry and include_decorated:
         raise ValueError("--include-decorated is for inferred entries only")
@@ -60,9 +61,13 @@ def scan(
     obs = []
     gaps = p.gaps.copy()
     contexts = 0
+    if graph:
+        scope["call_graph"] = {}
     for name in entries:
         solver = Solver(p, name, deadline)
         obs.extend(solver.solve())
+        if graph:
+            scope["call_graph"][name] = list(solver.graph())
         gaps.extend(solver.gaps.values())
         contexts += len(solver.contexts)
         status[name] = PARTIAL if solver.gaps else FULL

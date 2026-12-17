@@ -4,7 +4,7 @@
 
 [开发规格](docs/python-async-blocking-design.md) · [实测与答辩演示](docs/evaluation.md) · [复现实验](benchmarks/README.md) · [报告样例](docs/results/)
 
-## 1.1 版的实际使用建议
+## 1.2 版的实际使用建议
 
 适合在 Python 3.12 项目中做本地排查、代码评审和 CI 提醒。建议先从入口清楚的 asyncio 服务开始，人工复核调用链并检查覆盖缺口。**零告警不能证明事件循环不会阻塞**。以框架回调、类方法、生成器为主的服务尤其需要结合运行时监控。真实包复核和已知局限见 [实验报告](docs/evaluation.md)。
 
@@ -17,7 +17,7 @@ uv run --frozen asyncblockcheck scan examples/service --include-decorated --form
 
 第一条命令可看到 `asyncio.gather` 提交的 `read_config` 在 LOOP 读取文本，而 `read_cache` 在线程中读取字节。第二条会同时分析原始异步函数和装饰器下的函数体，同一行可能对应多个入口。两次均预期返回 1。
 
-1.1 新增或扩充了以下分析能力。
+常用分析能力包括以下几项。
 
 - 支持 `asyncio.gather`、`ensure_future`、`shield`、已识别循环的 `create_task` 以及固定字面量展开。只跟踪可达提交与结果摘要，不枚举任务顺序、异常竞争或取消。并发前缀的符号验证仍可返回 inconclusive。
 - 从 `pathlib.Path` 构造、别名、路径拼接和 `joinpath` 跟踪到 open、read_text、read_bytes、write_text、write_bytes。仅有同名方法或类型注解不足以匹配。
@@ -51,13 +51,27 @@ uv run --frozen asyncblockcheck scan examples/framework --frameworks --since HEA
 
 结构变化、增删文件、构造器变化或配置无法核实时会回退全量。JSON 的 incremental 显示基准提交、变更文件与函数、跳过的入口和回退原因。这是受影响入口报告，不含未重算入口的历史告警。compare 仅接受两次全量扫描。动态分派、忽略文件和运行时修改可能影响依赖推断，发布前应另做全量扫描。
 
-## 安装和自检
-
 ### 分析项目类与实例
 
 默认跟踪已选入口实际调用的项目类、构造器、实例字段、绑定回调、普通方法、静态方法和类方法。使用 `--include-methods` 可额外推断顶层类中的异步方法入口，也可直接指定 `--entry app:Service.fetch`。输入约定省略隐式 self 或 cls。独立分析方法时，不把构造器调用计入入口路径。静态分析可借助项目类型注解和简单构造器赋值推断字段；验证器仅信任路径上实际写入的实例字段。
 
 静态字段按分配点合并，支持简单单继承。多重继承、描述符、动态替换和定制构造协议可能留下缺口或误报。新旧分析模型的策略摘要不同，对照前请用同一版本重新扫描基线。
+
+### 离线交互报告
+
+```sh
+uv run --frozen asyncblockcheck scan examples/framework --frameworks --entry app:items --format html --output calls.html
+uv run --frozen asyncblockcheck scan examples/demo.py --verify --contracts examples/contracts.toml --format html --output verification.html
+uv run --frozen asyncblockcheck compare docs/results/before.json docs/results/fixed.json --format html --output changes.html
+```
+
+前两条命令检测到风险会返回 1，报告仍会生成。用浏览器打开单文件即可离线操作。可直接查看存档的 [框架调用图](docs/results/calls.html)、[见证路径](docs/results/verification.html) 和 [修复对照](docs/results/changes.html)。
+
+- 在告警、线程观察和覆盖缺口中按入口、分类或关键词过滤。选择告警可查看静态链，有见证时可展开实际验证步骤。
+- 调用图按入口展开求解器发现的执行边。点击节点可收起或展开分支，↺ 标出递归。图中合并了同名函数在同一线程上下文的调用点，不能将任意图路径视作具体运行证据。
+- 对照页保留基线和修改版的观察，可并排查看 LOOP 与 WORKER 的变化。分享前留意报告含有源码路径、路由及见证输入。保留 JSON 基线用于后续对照。
+
+## 安装和自检
 
 支持 Python 3.12，以下命令在仓库根目录执行，适用于 PowerShell 和 Linux shell。使用 uv（本次实测 0.7.8），无需激活虚拟环境。首次安装需要取得锁定依赖。扫描期间只读取本地源码，不导入目标项目，也无需安装目标项目依赖、Java、Docker 或系统 Z3。
 
@@ -107,11 +121,12 @@ uv run --frozen python benchmarks/run.py
 
 ```text
 asyncblockcheck scan TARGET [--src-root DIR] [--entry MODULE:FUNCTION ... | --include-decorated]
-    [--rules FILE] [--verify [--contracts FILE]] [--format text|json|sarif]
+    [--include-methods] [--frameworks] [--since REF]
+    [--rules FILE] [--verify [--contracts FILE]] [--format text|json|sarif|html]
     [--output FILE|-] [--require-complete]
     [--static-timeout-ms N] [--verify-timeout-ms N]
 asyncblockcheck compare BEFORE.json AFTER.json
-    [--format text|json] [--output FILE|-] [--require-complete]
+    [--format text|json|html] [--output FILE|-] [--require-complete]
 ```
 
 - 目标可以是单文件或目录。默认源码根为文件父目录或目标目录，普通包建议把根设为包的上一级。例如 `scan src/app/handlers.py --src-root src --entry app.handlers:fetch`。索引可覆盖整个根。省略入口时，仅在目标范围内推断无装饰器的顶层异步函数。显式普通函数以 SYNC 开始，`asyncio.run` 可进入 LOOP。

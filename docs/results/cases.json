@@ -24,8 +24,8 @@
       1
     ],
     "gaps": [],
-    "static_ms": 0.877,
-    "verified_ms": 1.554
+    "static_ms": 0.831,
+    "verified_ms": 1.538
   },
   {
     "id": "open",
@@ -52,8 +52,8 @@
       1
     ],
     "gaps": [],
-    "static_ms": 0.762,
-    "verified_ms": 1.414
+    "static_ms": 0.757,
+    "verified_ms": 1.518
   },
   {
     "id": "io",
@@ -80,8 +80,8 @@
       1
     ],
     "gaps": [],
-    "static_ms": 0.774,
-    "verified_ms": 1.455
+    "static_ms": 0.755,
+    "verified_ms": 1.225
   },
   {
     "id": "get",
@@ -108,8 +108,8 @@
       1
     ],
     "gaps": [],
-    "static_ms": 0.73,
-    "verified_ms": 1.476
+    "static_ms": 0.732,
+    "verified_ms": 1.284
   },
   {
     "id": "post",
@@ -136,8 +136,8 @@
       1
     ],
     "gaps": [],
-    "static_ms": 0.814,
-    "verified_ms": 1.644
+    "static_ms": 0.727,
+    "verified_ms": 1.33
   },
   {
     "id": "url",
@@ -164,8 +164,8 @@
       1
     ],
     "gaps": [],
-    "static_ms": 0.876,
-    "verified_ms": 1.426
+    "static_ms": 0.774,
+    "verified_ms": 1.328
   },
   {
     "id": "process",
@@ -190,8 +190,8 @@
       1
     ],
     "gaps": [],
-    "static_ms": 0.83,
-    "verified_ms": 1.267
+    "static_ms": 0.789,
+    "verified_ms": 1.046
   },
   {
     "id": "alias",
@@ -218,8 +218,8 @@
       2
     ],
     "gaps": [],
-    "static_ms": 0.807,
-    "verified_ms": 1.535
+    "static_ms": 0.766,
+    "verified_ms": 1.319
   },
   {
     "id": "pass",
@@ -242,8 +242,8 @@
     ],
     "ruff": [],
     "gaps": [],
-    "static_ms": 0.994,
-    "verified_ms": 1.61
+    "static_ms": 0.843,
+    "verified_ms": 1.565
   },
   {
     "id": "return",
@@ -266,8 +266,8 @@
     ],
     "ruff": [],
     "gaps": [],
-    "static_ms": 0.943,
-    "verified_ms": 1.603
+    "static_ms": 0.902,
+    "verified_ms": 1.502
   },
   {
     "id": "shadow",
@@ -282,8 +282,8 @@
     "witness": [],
     "ruff": [],
     "gaps": [],
-    "static_ms": 0.766,
-    "verified_ms": 0.911
+    "static_ms": 0.815,
+    "verified_ms": 0.91
   },
   {
     "id": "overwrite",
@@ -296,8 +296,8 @@
     "witness": [],
     "ruff": [],
     "gaps": [],
-    "static_ms": 1.201,
-    "verified_ms": 0.952
+    "static_ms": 0.92,
+    "verified_ms": 0.886
   },
   {
     "id": "two_hops",
@@ -320,8 +320,8 @@
     ],
     "ruff": [],
     "gaps": [],
-    "static_ms": 0.965,
-    "verified_ms": 1.732
+    "static_ms": 0.922,
+    "verified_ms": 1.572
   },
   {
     "id": "unreachable",
@@ -334,8 +334,8 @@
     "witness": [],
     "ruff": [],
     "gaps": [],
-    "static_ms": 0.727,
-    "verified_ms": 0.733
+    "static_ms": 0.767,
+    "verified_ms": 0.685
   },
   {
     "id": "nested",
@@ -367,8 +367,8 @@
       4
     ],
     "gaps": [],
-    "static_ms": 1.16,
-    "verified_ms": 19.943
+    "static_ms": 1.115,
+    "verified_ms": 17.996
   },
   {
     "id": "short",
@@ -385,8 +385,8 @@
       1
     ],
     "gaps": [],
-    "static_ms": 0.685,
-    "verified_ms": 0.779
+    "static_ms": 0.735,
+    "verified_ms": 0.73
   },
   {
     "id": "after_return",
@@ -403,8 +403,8 @@
       3
     ],
     "gaps": [],
-    "static_ms": 1.049,
-    "verified_ms": 0.694
+    "static_ms": 0.716,
+    "verified_ms": 0.716
   },
   {
     "id": "break",
@@ -421,8 +421,8 @@
       4
     ],
     "gaps": [],
-    "static_ms": 1.248,
-    "verified_ms": 0.877
+    "static_ms": 0.751,
+    "verified_ms": 0.734
   },
   {
     "id": "range",
@@ -449,8 +449,8 @@
       3
     ],
     "gaps": [],
-    "static_ms": 4.676,
-    "verified_ms": 6.897
+    "static_ms": 4.082,
+    "verified_ms": 4.923
   },
   {
     "id": "coroutine",
@@ -465,8 +465,8 @@
       1
     ],
     "gaps": [],
-    "static_ms": 0.824,
-    "verified_ms": 0.757
+    "static_ms": 0.844,
+    "verified_ms": 0.731
   },
   {
     "id": "await",
@@ -491,8 +491,8 @@
       1
     ],
     "gaps": [],
-    "static_ms": 0.897,
-    "verified_ms": 1.481
+    "static_ms": 0.922,
+    "verified_ms": 1.741
   },
   {
     "id": "schedule",
@@ -515,8 +515,8 @@
       1
     ],
     "gaps": [],
-    "static_ms": 0.954,
-    "verified_ms": 1.361
+    "static_ms": 1.059,
+    "verified_ms": 1.288
   },
   {
     "id": "cooperate",
@@ -529,8 +529,8 @@
     "witness": [],
     "ruff": [],
     "gaps": [],
-    "static_ms": 0.711,
-    "verified_ms": 0.707
+    "static_ms": 0.816,
+    "verified_ms": 0.801
   },
   {
     "id": "thread",
@@ -545,8 +545,8 @@
     "witness": [],
     "ruff": [],
     "gaps": [],
-    "static_ms": 0.959,
-    "verified_ms": 0.884
+    "static_ms": 0.947,
+    "verified_ms": 1.059
   },
   {
     "id": "discard",
@@ -559,8 +559,8 @@
     "witness": [],
     "ruff": [],
     "gaps": [],
-    "static_ms": 0.837,
-    "verified_ms": 0.821
+    "static_ms": 0.817,
+    "verified_ms": 0.876
   },
   {
     "id": "eager",
@@ -585,8 +585,8 @@
     "gaps": [
       "unsupported_model_call"
     ],
-    "static_ms": 1.015,
-    "verified_ms": 1.638
+    "static_ms": 0.936,
+    "verified_ms": 1.729
   },
   {
     "id": "executor",
@@ -601,8 +601,8 @@
     "witness": [],
     "ruff": [],
     "gaps": [],
-    "static_ms": 0.955,
-    "verified_ms": 0.96
+    "static_ms": 0.908,
+    "verified_ms": 0.989
   },
   {
     "id": "scheduled_worker",
@@ -617,8 +617,8 @@
     "witness": [],
     "ruff": [],
     "gaps": [],
-    "static_ms": 1.043,
-    "verified_ms": 0.96
+    "static_ms": 0.986,
+    "verified_ms": 0.982
   },
   {
     "id": "sat",
@@ -641,8 +641,8 @@
     ],
     "ruff": [],
     "gaps": [],
-    "static_ms": 1.791,
-    "verified_ms": 10.126
+    "static_ms": 1.23,
+    "verified_ms": 9.769
   },
   {
     "id": "unsat",
@@ -661,8 +661,8 @@
     "witness": [],
     "ruff": [],
     "gaps": [],
-    "static_ms": 1.548,
-    "verified_ms": 14.526
+    "static_ms": 1.222,
+    "verified_ms": 14.827
   },
   {
     "id": "alias_write",
@@ -685,8 +685,8 @@
       5
     ],
     "gaps": [],
-    "static_ms": 0.986,
-    "verified_ms": 2.244
+    "static_ms": 1.005,
+    "verified_ms": 2.336
   },
   {
     "id": "rebind",
@@ -713,8 +713,8 @@
       5
     ],
     "gaps": [],
-    "static_ms": 0.89,
-    "verified_ms": 2.064
+    "static_ms": 0.981,
+    "verified_ms": 2.108
   },
   {
     "id": "negative",
@@ -741,8 +741,8 @@
       3
     ],
     "gaps": [],
-    "static_ms": 1.258,
-    "verified_ms": 2.529
+    "static_ms": 1.029,
+    "verified_ms": 2.05
   },
   {
     "id": "oob",
@@ -765,8 +765,8 @@
       4
     ],
     "gaps": [],
-    "static_ms": 0.851,
-    "verified_ms": 1.649
+    "static_ms": 0.89,
+    "verified_ms": 1.552
   },
   {
     "id": "unknown",
@@ -785,8 +785,8 @@
       "unresolved_call",
       "unresolved_call"
     ],
-    "static_ms": 0.768,
-    "verified_ms": 0.853
+    "static_ms": 0.827,
+    "verified_ms": 0.755
   },
   {
     "id": "with",
@@ -815,8 +815,8 @@
     "gaps": [
       "unsupported_syntax"
     ],
-    "static_ms": 0.737,
-    "verified_ms": 1.416
+    "static_ms": 0.734,
+    "verified_ms": 1.319
   },
   {
     "id": "known_unknown",
@@ -843,8 +843,8 @@
       "unresolved_call",
       "unresolved_call"
     ],
-    "static_ms": 1.005,
-    "verified_ms": 10.198
+    "static_ms": 1.072,
+    "verified_ms": 10.508
   },
   {
     "id": "deep",
@@ -865,7 +865,7 @@
     "witness": [],
     "ruff": [],
     "gaps": [],
-    "static_ms": 1.374,
-    "verified_ms": 1.78
+    "static_ms": 1.26,
+    "verified_ms": 1.647
   }
 ]

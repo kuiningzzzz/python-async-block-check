@@ -7,6 +7,7 @@ from tempfile import NamedTemporaryFile
 from .compare import compare
 from .report import PARTIAL, render, scan
 from .sarif import sarif
+from .html_report import html_report
 
 
 def write_report(path, text):
@@ -57,7 +58,7 @@ def main(argv=None):
     c.add_argument("after", type=Path)
     for cmd in (s, c):
         formats = ["json", "text", "sarif"] if cmd is s else ["json", "text"]
-        cmd.add_argument("--format", choices=formats, default="text")
+        cmd.add_argument("--format", choices=[*formats, "html"], default="text")
         cmd.add_argument("--output", default="-")
         cmd.add_argument("--require-complete", action="store_true")
     opt = parser.parse_args(argv)
@@ -93,17 +94,24 @@ def main(argv=None):
                 include_methods=opt.include_methods,
                 frameworks=opt.frameworks,
                 since=opt.since,
+                graph=opt.format == "html",
             )
             issue = bool(result["diagnostics"])
         else:
-            result = compare(
-                *(json.loads(p.read_text(encoding="utf-8")) for p in (opt.before, opt.after))
-            )
+            reports = [json.loads(p.read_text(encoding="utf-8")) for p in (opt.before, opt.after)]
+            result = compare(*reports)
+            if opt.format == "html":
+                result["sides"] = reports
             issue = bool(result["counts"]["introduced"])
         data = sarif(result, opt.src_root or opt.target) if opt.format == "sarif" else result
-        output = (
-            render(data) if opt.format == "text" else json.dumps(data, ensure_ascii=False, indent=2)
-        ) + "\n"
+        if opt.format == "html":
+            output = html_report(data)
+        else:
+            output = (
+                render(data)
+                if opt.format == "text"
+                else json.dumps(data, ensure_ascii=False, indent=2)
+            ) + "\n"
         if opt.output == "-":
             sys.stdout.buffer.write(output.encode("utf-8"))
         else:

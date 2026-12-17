@@ -105,12 +105,12 @@
     "checked_paths_unsat": 3
   },
   "excluded_paths": 5,
-  "static_ms": 40.29,
-  "verified_ms": 105.46,
+  "static_ms": 37.18,
+  "verified_ms": 99.87,
   "env": {
     "os": "Windows-11-10.0.26300-SP0",
     "python": "3.12.10",
-    "asyncblockcheck": "1.1.0",
+    "asyncblockcheck": "1.2.0",
     "ruff": "0.12.2",
     "z3-solver": "4.13.4.0",
     "starlette": "0.46.2",
@@ -138,9 +138,9 @@
       "files": 34,
       "entries": 6,
       "contexts": 5,
-      "static_ms": 160.354,
+      "static_ms": 200.952,
       "verify_ms": 0,
-      "elapsed_ms": 160.354
+      "elapsed_ms": 200.952
     },
     "entries": {
       "concurrency:iterate_in_threadpool": "partial",
@@ -161,18 +161,18 @@
     "stats": {
       "files": 46,
       "entries": 52,
-      "contexts": 115,
-      "static_ms": 391.195,
+      "contexts": 116,
+      "static_ms": 375.039,
       "verify_ms": 0,
-      "elapsed_ms": 391.195
+      "elapsed_ms": 375.039
     },
     "coverage": {
       "partial": 52
     },
     "alerts": 0,
     "gaps": {
-      "unsupported_syntax": 782,
-      "unresolved_call": 236,
+      "unsupported_syntax": 788,
+      "unresolved_call": 216,
       "unsupported_model_call": 39,
       "decorated_entry": 1
     }
