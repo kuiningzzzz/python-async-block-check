@@ -66,6 +66,8 @@ class Project:
         if not root.is_dir() or not target.is_relative_to(root):
             raise ValueError("invalid source root")
         self.policy = policy
+        self.root = root
+        self.trees = {}
         self.api_names = ASYNC | policy.user | set(policy.blocking)
         self.frameworks = enable_frameworks
         self.routes = {}
@@ -129,6 +131,7 @@ class Project:
                     if hasattr(node, "lineno") and getattr(node, "end_lineno", None):
                         self.sites[node] = site(lines, name, node)
                 self.index(module, tree, table)
+                self.trees[name] = (module, tree)
             except (
                 SyntaxError,
                 UnicodeError,

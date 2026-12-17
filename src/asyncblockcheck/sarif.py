@@ -74,4 +74,6 @@ def sarif(report, root):
         "invocations": [{"executionSuccessful": True, "toolExecutionNotifications": notes}],
         "properties": {"coverage": report["status"], "policyDigest": report["policy_digest"]},
     }
+    if "incremental" in report:
+        run["properties"]["incremental"] = report["incremental"]
     return {"$schema": SCHEMA, "version": "2.1.0", "runs": [run]}

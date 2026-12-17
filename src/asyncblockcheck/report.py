@@ -5,6 +5,7 @@ from .models import Policy, digest
 from .solver import Solver, MAX_CONTEXTS, MAX_VALUES
 from .verify.contracts import contracts
 from .verify.engine import Engine, blank, LIMITS
+from .incremental import impact
 
 FULL = "complete_within_scope"
 PARTIAL = "partial"
@@ -38,6 +39,7 @@ def scan(
     include_decorated=False,
     include_methods=False,
     frameworks=False,
+    since=None,
 ):
     if entry and include_decorated:
         raise ValueError("--include-decorated is for inferred entries only")
@@ -51,6 +53,9 @@ def scan(
     p = Project(target, src_root, policy, deadline, frameworks)
     entries = p.select(entry, include_decorated, include_methods)
     specs = contracts(p, contracts_path)
+    scope = {}
+    if since is not None:
+        entries, scope["incremental"] = impact(p, entries, since, deadline, [rules, contracts_path])
     status = {}
     obs = []
     gaps = p.gaps.copy()
@@ -84,6 +89,7 @@ def scan(
             diagnostics.append(d)
     end = perf_counter()
     return dict(
+        **scope,
         schema="asyncblockcheck.scan",
         status=PARTIAL if gaps else FULL,
         entry_mode="explicit" if entry else "inferred",
@@ -123,6 +129,14 @@ def chain(trace):
 
 def render(report):
     lines = []
+    if "incremental" in report:
+        inc = report["incremental"]
+        lines.append(
+            f"Git {inc['base'][:12]} · {len(inc['changed_files'])} changed Python files · "
+            f"{len(report['entries'])} analyzed · {len(inc['skipped_entries'])} skipped"
+        )
+        if inc["fallback"]:
+            lines.append("Full scan · " + inc["fallback"])
     for name, routes in report.get("routes", {}).items():
         for route in routes:
             lines.append(

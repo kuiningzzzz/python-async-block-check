@@ -142,6 +142,8 @@ def complete(r, entry):
 
 
 def compare(before, after):
+    if any(isinstance(r, dict) and "incremental" in r for r in (before, after)):
+        raise ValueError("compare requires two full scans without --since")
     try:
         validate(before)
         validate(after)
