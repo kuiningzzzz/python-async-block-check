@@ -1,0 +1,41 @@
+[[blocking]]
+symbol = "time.sleep"
+category = "sleep"
+message = "同步休眠可能阻塞事件循环"
+hint = "在协程中使用 await asyncio.sleep(...)"
+
+[[blocking]]
+symbol = "builtins.open"
+category = "file"
+message = "同步打开文件可能阻塞事件循环"
+hint = "把文件打开和读写一起移入工作线程"
+
+[[blocking]]
+symbol = "io.open"
+category = "file"
+message = "同步文件操作可能阻塞事件循环"
+hint = "将完整文件操作交给 asyncio.to_thread"
+
+[[blocking]]
+symbol = "urllib.request.urlopen"
+category = "network"
+message = "同步网络请求可能阻塞事件循环"
+hint = "考虑异步 HTTP 客户端或线程卸载"
+
+[[blocking]]
+symbol = "requests.get"
+category = "network"
+message = "同步 GET 请求可能阻塞事件循环"
+hint = "考虑异步 HTTP 客户端或线程卸载"
+
+[[blocking]]
+symbol = "requests.post"
+category = "network"
+message = "同步 POST 请求可能阻塞事件循环"
+hint = "考虑异步 HTTP 客户端或线程卸载"
+
+[[blocking]]
+symbol = "subprocess.run"
+category = "process"
+message = "等待子进程可能阻塞事件循环"
+hint = "考虑 asyncio.create_subprocess_exec 及异步等待"

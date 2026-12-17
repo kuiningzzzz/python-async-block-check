@@ -1,0 +1,73 @@
+{
+  "schema": "asyncblockcheck.scan",
+  "status": "partial",
+  "entry_mode": "inferred",
+  "entries": [
+    "app:fetch"
+  ],
+  "entry_status": {
+    "app:fetch": "partial"
+  },
+  "policy_digest": "56db3cc8329d757650593dc00a7a0722979a5e2e57f5df07b9082812070948ac",
+  "limits": {
+    "files": 1000,
+    "contexts_per_entry": 1024,
+    "values": 64,
+    "static_timeout_ms": 30000,
+    "verify_timeout_ms": 30000,
+    "call_depth": 4,
+    "back_edges": 2,
+    "paths": 32,
+    "steps": 2000,
+    "candidate_ms": 2000,
+    "smt_ms": 200
+  },
+  "stats": {
+    "files": 1,
+    "entries": 1,
+    "contexts": 1,
+    "static_ms": 0.919,
+    "verify_ms": 0,
+    "elapsed_ms": 0.919
+  },
+  "diagnostics": [],
+  "observations": [],
+  "coverage_gaps": [
+    {
+      "kind": "unsupported_syntax",
+      "entry": "app:fetch",
+      "location": {
+        "file": "app.py",
+        "line": 11,
+        "column": 12,
+        "end_line": 11,
+        "end_column": 19
+      },
+      "detail": "unknown global globals"
+    },
+    {
+      "kind": "unresolved_call",
+      "entry": "app:fetch",
+      "location": {
+        "file": "app.py",
+        "line": 11,
+        "column": 12,
+        "end_line": 11,
+        "end_column": 21
+      },
+      "detail": "unknown callable"
+    },
+    {
+      "kind": "unresolved_call",
+      "entry": "app:fetch",
+      "location": {
+        "file": "app.py",
+        "line": 11,
+        "column": 12,
+        "end_line": 11,
+        "end_column": 31
+      },
+      "detail": "unknown callable"
+    }
+  ]
+}

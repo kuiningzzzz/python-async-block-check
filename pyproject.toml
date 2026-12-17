@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "asyncblockcheck"
+version = "1.0.0"
+description = "Static detection and bounded verification of blocking calls in Python async code"
+requires-python = ">=3.12,<3.13"
+dependencies = ["z3-solver==4.13.4.0"]
+
+[project.scripts]
+asyncblockcheck = "asyncblockcheck.cli:main"
+
+[tool.setuptools.package-data]
+asyncblockcheck = ["rules.toml"]
+
+[dependency-groups]
+dev = ["pytest==8.4.1", "ruff==0.12.2", "starlette==0.46.2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100

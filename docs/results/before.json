@@ -1,0 +1,132 @@
+{
+  "schema": "asyncblockcheck.scan",
+  "status": "complete_within_scope",
+  "entry_mode": "inferred",
+  "entries": [
+    "app:fetch"
+  ],
+  "entry_status": {
+    "app:fetch": "complete_within_scope"
+  },
+  "policy_digest": "56db3cc8329d757650593dc00a7a0722979a5e2e57f5df07b9082812070948ac",
+  "limits": {
+    "files": 1000,
+    "contexts_per_entry": 1024,
+    "values": 64,
+    "static_timeout_ms": 30000,
+    "verify_timeout_ms": 30000,
+    "call_depth": 4,
+    "back_edges": 2,
+    "paths": 32,
+    "steps": 2000,
+    "candidate_ms": 2000,
+    "smt_ms": 200
+  },
+  "stats": {
+    "files": 1,
+    "entries": 1,
+    "contexts": 2,
+    "static_ms": 1.145,
+    "verify_ms": 0,
+    "elapsed_ms": 1.147
+  },
+  "diagnostics": [
+    {
+      "entry": "app:fetch",
+      "context": "LOOP",
+      "api": "time.sleep",
+      "location": {
+        "file": "app.py",
+        "line": 6,
+        "column": 5,
+        "end_line": 6,
+        "end_column": 18
+      },
+      "anchor": "c26d39fa8b52711e9b24ce2febf552a47fd28a60f93ef93ffa42299db1e33f46",
+      "trace": [
+        {
+          "kind": "call",
+          "caller": "app:fetch",
+          "callee": "app:load",
+          "location": {
+            "file": "app.py",
+            "line": 11,
+            "column": 12,
+            "end_line": 11,
+            "end_column": 18
+          },
+          "provenance": "source"
+        },
+        {
+          "kind": "call",
+          "caller": "app:load",
+          "callee": "time.sleep",
+          "location": {
+            "file": "app.py",
+            "line": 6,
+            "column": 5,
+            "end_line": 6,
+            "end_column": 18
+          },
+          "provenance": "builtin_model"
+        }
+      ],
+      "rule": "AB001",
+      "message": "同步休眠可能阻塞事件循环",
+      "hint": "在协程中使用 await asyncio.sleep(...)",
+      "category": "sleep",
+      "verification": {
+        "status": "not_run",
+        "inputs": null,
+        "input_contract": null,
+        "checked_paths": 0,
+        "reasons": [],
+        "witness_trace": []
+      }
+    }
+  ],
+  "observations": [
+    {
+      "entry": "app:fetch",
+      "context": "LOOP",
+      "api": "time.sleep",
+      "location": {
+        "file": "app.py",
+        "line": 6,
+        "column": 5,
+        "end_line": 6,
+        "end_column": 18
+      },
+      "anchor": "c26d39fa8b52711e9b24ce2febf552a47fd28a60f93ef93ffa42299db1e33f46",
+      "trace": [
+        {
+          "kind": "call",
+          "caller": "app:fetch",
+          "callee": "app:load",
+          "location": {
+            "file": "app.py",
+            "line": 11,
+            "column": 12,
+            "end_line": 11,
+            "end_column": 18
+          },
+          "provenance": "source"
+        },
+        {
+          "kind": "call",
+          "caller": "app:load",
+          "callee": "time.sleep",
+          "location": {
+            "file": "app.py",
+            "line": 6,
+            "column": 5,
+            "end_line": 6,
+            "end_column": 18
+          },
+          "provenance": "builtin_model"
+        }
+      ]
+    }
+  ],
+  "coverage_gaps": []
+}

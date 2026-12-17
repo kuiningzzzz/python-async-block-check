@@ -1,0 +1,9 @@
+[[blocking]]
+symbol = "my_sdk.load_snapshot"
+message = "同步读取快照可能阻塞事件循环"
+hint = "核对接口语义后考虑异步 API 或线程卸载"
+
+[[worker_boundary]]
+symbol = "project_pool.submit_io"
+callback_arg = 0
+dispatch = "eager"

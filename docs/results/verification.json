@@ -1,0 +1,511 @@
+{
+  "schema": "asyncblockcheck.scan",
+  "status": "complete_within_scope",
+  "entry_mode": "inferred",
+  "entries": [
+    "demo:impossible",
+    "demo:possible",
+    "demo:shared",
+    "demo:shared_possible"
+  ],
+  "entry_status": {
+    "demo:impossible": "complete_within_scope",
+    "demo:possible": "complete_within_scope",
+    "demo:shared": "complete_within_scope",
+    "demo:shared_possible": "complete_within_scope"
+  },
+  "policy_digest": "56db3cc8329d757650593dc00a7a0722979a5e2e57f5df07b9082812070948ac",
+  "limits": {
+    "files": 1000,
+    "contexts_per_entry": 1024,
+    "values": 64,
+    "static_timeout_ms": 30000,
+    "verify_timeout_ms": 30000,
+    "call_depth": 4,
+    "back_edges": 2,
+    "paths": 32,
+    "steps": 2000,
+    "candidate_ms": 2000,
+    "smt_ms": 200
+  },
+  "stats": {
+    "files": 5,
+    "entries": 4,
+    "contexts": 8,
+    "static_ms": 5.096,
+    "verify_ms": 34.81,
+    "elapsed_ms": 39.906
+  },
+  "diagnostics": [
+    {
+      "entry": "demo:impossible",
+      "context": "LOOP",
+      "api": "time.sleep",
+      "location": {
+        "file": "demo.py",
+        "line": 6,
+        "column": 9,
+        "end_line": 6,
+        "end_column": 22
+      },
+      "anchor": "1f36ccfeb8b6ba37571856334bcb7799086ad2974340f28bb64339cbe4c763ff",
+      "trace": [
+        {
+          "kind": "call",
+          "caller": "demo:impossible",
+          "callee": "demo:wait_on_nonpositive",
+          "location": {
+            "file": "demo.py",
+            "line": 16,
+            "column": 9,
+            "end_line": 16,
+            "end_column": 31
+          },
+          "provenance": "source"
+        },
+        {
+          "kind": "call",
+          "caller": "demo:wait_on_nonpositive",
+          "callee": "time.sleep",
+          "location": {
+            "file": "demo.py",
+            "line": 6,
+            "column": 9,
+            "end_line": 6,
+            "end_column": 22
+          },
+          "provenance": "builtin_model"
+        }
+      ],
+      "rule": "AB001",
+      "message": "同步休眠可能阻塞事件循环",
+      "hint": "在协程中使用 await asyncio.sleep(...)",
+      "category": "sleep",
+      "verification": {
+        "status": "checked_paths_unsat",
+        "inputs": null,
+        "input_contract": {
+          "n": {
+            "type": "int",
+            "min": -100,
+            "max": 100
+          }
+        },
+        "checked_paths": 3,
+        "reasons": [],
+        "witness_trace": []
+      }
+    },
+    {
+      "entry": "demo:possible",
+      "context": "LOOP",
+      "api": "time.sleep",
+      "location": {
+        "file": "demo.py",
+        "line": 6,
+        "column": 9,
+        "end_line": 6,
+        "end_column": 22
+      },
+      "anchor": "1f36ccfeb8b6ba37571856334bcb7799086ad2974340f28bb64339cbe4c763ff",
+      "trace": [
+        {
+          "kind": "call",
+          "caller": "demo:possible",
+          "callee": "demo:wait_on_nonpositive",
+          "location": {
+            "file": "demo.py",
+            "line": 11,
+            "column": 9,
+            "end_line": 11,
+            "end_column": 35
+          },
+          "provenance": "source"
+        },
+        {
+          "kind": "call",
+          "caller": "demo:wait_on_nonpositive",
+          "callee": "time.sleep",
+          "location": {
+            "file": "demo.py",
+            "line": 6,
+            "column": 9,
+            "end_line": 6,
+            "end_column": 22
+          },
+          "provenance": "builtin_model"
+        }
+      ],
+      "rule": "AB001",
+      "message": "同步休眠可能阻塞事件循环",
+      "hint": "在协程中使用 await asyncio.sleep(...)",
+      "category": "sleep",
+      "verification": {
+        "status": "model_witness",
+        "inputs": {
+          "n": 1
+        },
+        "input_contract": {
+          "n": {
+            "type": "int",
+            "min": -100,
+            "max": 100
+          }
+        },
+        "checked_paths": 1,
+        "reasons": [],
+        "witness_trace": [
+          {
+            "kind": "branch_true",
+            "caller": "demo:possible",
+            "callee": null,
+            "location": {
+              "file": "demo.py",
+              "line": 10,
+              "column": 8,
+              "end_line": 10,
+              "end_column": 13
+            },
+            "provenance": "source"
+          },
+          {
+            "kind": "call",
+            "caller": "demo:possible",
+            "callee": "demo:wait_on_nonpositive",
+            "location": {
+              "file": "demo.py",
+              "line": 11,
+              "column": 9,
+              "end_line": 11,
+              "end_column": 35
+            },
+            "provenance": "source"
+          },
+          {
+            "kind": "branch_true",
+            "caller": "demo:wait_on_nonpositive",
+            "callee": null,
+            "location": {
+              "file": "demo.py",
+              "line": 5,
+              "column": 8,
+              "end_line": 5,
+              "end_column": 14
+            },
+            "provenance": "source"
+          },
+          {
+            "kind": "call",
+            "caller": "demo:wait_on_nonpositive",
+            "callee": "time.sleep",
+            "location": {
+              "file": "demo.py",
+              "line": 6,
+              "column": 9,
+              "end_line": 6,
+              "end_column": 22
+            },
+            "provenance": "builtin_model"
+          }
+        ]
+      }
+    },
+    {
+      "entry": "demo:shared",
+      "context": "LOOP",
+      "api": "time.sleep",
+      "location": {
+        "file": "demo.py",
+        "line": 29,
+        "column": 9,
+        "end_line": 29,
+        "end_column": 22
+      },
+      "anchor": "91b25ad17d3faf780b4568bc7b0d1153e57dbe1f82532d9e0776a639cea17593",
+      "trace": [
+        {
+          "kind": "call",
+          "caller": "demo:shared",
+          "callee": "time.sleep",
+          "location": {
+            "file": "demo.py",
+            "line": 29,
+            "column": 9,
+            "end_line": 29,
+            "end_column": 22
+          },
+          "provenance": "builtin_model"
+        }
+      ],
+      "rule": "AB001",
+      "message": "同步休眠可能阻塞事件循环",
+      "hint": "在协程中使用 await asyncio.sleep(...)",
+      "category": "sleep",
+      "verification": {
+        "status": "checked_paths_unsat",
+        "inputs": null,
+        "input_contract": {
+          "flag": {
+            "type": "bool"
+          }
+        },
+        "checked_paths": 5,
+        "reasons": [],
+        "witness_trace": []
+      }
+    },
+    {
+      "entry": "demo:shared_possible",
+      "context": "LOOP",
+      "api": "time.sleep",
+      "location": {
+        "file": "demo.py",
+        "line": 37,
+        "column": 9,
+        "end_line": 37,
+        "end_column": 22
+      },
+      "anchor": "80f31864a13fc1d496ce247765092ed974c4c3f3a8e09712f9672c65f273c251",
+      "trace": [
+        {
+          "kind": "call",
+          "caller": "demo:shared_possible",
+          "callee": "time.sleep",
+          "location": {
+            "file": "demo.py",
+            "line": 37,
+            "column": 9,
+            "end_line": 37,
+            "end_column": 22
+          },
+          "provenance": "builtin_model"
+        }
+      ],
+      "rule": "AB001",
+      "message": "同步休眠可能阻塞事件循环",
+      "hint": "在协程中使用 await asyncio.sleep(...)",
+      "category": "sleep",
+      "verification": {
+        "status": "model_witness",
+        "inputs": {
+          "flag": true
+        },
+        "input_contract": {
+          "flag": {
+            "type": "bool"
+          }
+        },
+        "checked_paths": 1,
+        "reasons": [],
+        "witness_trace": [
+          {
+            "kind": "branch_true",
+            "caller": "demo:shared_possible",
+            "callee": null,
+            "location": {
+              "file": "demo.py",
+              "line": 34,
+              "column": 8,
+              "end_line": 34,
+              "end_column": 12
+            },
+            "provenance": "source"
+          },
+          {
+            "kind": "call",
+            "caller": "demo:shared_possible",
+            "callee": "demo:disable",
+            "location": {
+              "file": "demo.py",
+              "line": 35,
+              "column": 9,
+              "end_line": 35,
+              "end_column": 25
+            },
+            "provenance": "source"
+          },
+          {
+            "kind": "branch_true",
+            "caller": "demo:shared_possible",
+            "callee": null,
+            "location": {
+              "file": "demo.py",
+              "line": 36,
+              "column": 8,
+              "end_line": 36,
+              "end_column": 12
+            },
+            "provenance": "source"
+          },
+          {
+            "kind": "branch_true",
+            "caller": "demo:shared_possible",
+            "callee": null,
+            "location": {
+              "file": "demo.py",
+              "line": 36,
+              "column": 8,
+              "end_line": 36,
+              "end_column": 31
+            },
+            "provenance": "source"
+          },
+          {
+            "kind": "call",
+            "caller": "demo:shared_possible",
+            "callee": "time.sleep",
+            "location": {
+              "file": "demo.py",
+              "line": 37,
+              "column": 9,
+              "end_line": 37,
+              "end_column": 22
+            },
+            "provenance": "builtin_model"
+          }
+        ]
+      }
+    }
+  ],
+  "observations": [
+    {
+      "entry": "demo:impossible",
+      "context": "LOOP",
+      "api": "time.sleep",
+      "location": {
+        "file": "demo.py",
+        "line": 6,
+        "column": 9,
+        "end_line": 6,
+        "end_column": 22
+      },
+      "anchor": "1f36ccfeb8b6ba37571856334bcb7799086ad2974340f28bb64339cbe4c763ff",
+      "trace": [
+        {
+          "kind": "call",
+          "caller": "demo:impossible",
+          "callee": "demo:wait_on_nonpositive",
+          "location": {
+            "file": "demo.py",
+            "line": 16,
+            "column": 9,
+            "end_line": 16,
+            "end_column": 31
+          },
+          "provenance": "source"
+        },
+        {
+          "kind": "call",
+          "caller": "demo:wait_on_nonpositive",
+          "callee": "time.sleep",
+          "location": {
+            "file": "demo.py",
+            "line": 6,
+            "column": 9,
+            "end_line": 6,
+            "end_column": 22
+          },
+          "provenance": "builtin_model"
+        }
+      ]
+    },
+    {
+      "entry": "demo:possible",
+      "context": "LOOP",
+      "api": "time.sleep",
+      "location": {
+        "file": "demo.py",
+        "line": 6,
+        "column": 9,
+        "end_line": 6,
+        "end_column": 22
+      },
+      "anchor": "1f36ccfeb8b6ba37571856334bcb7799086ad2974340f28bb64339cbe4c763ff",
+      "trace": [
+        {
+          "kind": "call",
+          "caller": "demo:possible",
+          "callee": "demo:wait_on_nonpositive",
+          "location": {
+            "file": "demo.py",
+            "line": 11,
+            "column": 9,
+            "end_line": 11,
+            "end_column": 35
+          },
+          "provenance": "source"
+        },
+        {
+          "kind": "call",
+          "caller": "demo:wait_on_nonpositive",
+          "callee": "time.sleep",
+          "location": {
+            "file": "demo.py",
+            "line": 6,
+            "column": 9,
+            "end_line": 6,
+            "end_column": 22
+          },
+          "provenance": "builtin_model"
+        }
+      ]
+    },
+    {
+      "entry": "demo:shared",
+      "context": "LOOP",
+      "api": "time.sleep",
+      "location": {
+        "file": "demo.py",
+        "line": 29,
+        "column": 9,
+        "end_line": 29,
+        "end_column": 22
+      },
+      "anchor": "91b25ad17d3faf780b4568bc7b0d1153e57dbe1f82532d9e0776a639cea17593",
+      "trace": [
+        {
+          "kind": "call",
+          "caller": "demo:shared",
+          "callee": "time.sleep",
+          "location": {
+            "file": "demo.py",
+            "line": 29,
+            "column": 9,
+            "end_line": 29,
+            "end_column": 22
+          },
+          "provenance": "builtin_model"
+        }
+      ]
+    },
+    {
+      "entry": "demo:shared_possible",
+      "context": "LOOP",
+      "api": "time.sleep",
+      "location": {
+        "file": "demo.py",
+        "line": 37,
+        "column": 9,
+        "end_line": 37,
+        "end_column": 22
+      },
+      "anchor": "80f31864a13fc1d496ce247765092ed974c4c3f3a8e09712f9672c65f273c251",
+      "trace": [
+        {
+          "kind": "call",
+          "caller": "demo:shared_possible",
+          "callee": "time.sleep",
+          "location": {
+            "file": "demo.py",
+            "line": 37,
+            "column": 9,
+            "end_line": 37,
+            "end_column": 22
+          },
+          "provenance": "builtin_model"
+        }
+      ]
+    }
+  ],
+  "coverage_gaps": []
+}

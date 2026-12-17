@@ -1,0 +1,227 @@
+{
+  "schema": "asyncblockcheck.scan",
+  "status": "partial",
+  "entry_mode": "inferred",
+  "entries": [
+    "concurrency:iterate_in_threadpool",
+    "concurrency:run_in_threadpool",
+    "concurrency:run_until_first_complete",
+    "middleware.gzip:unattached_send",
+    "requests:empty_receive",
+    "requests:empty_send"
+  ],
+  "entry_status": {
+    "concurrency:iterate_in_threadpool": "partial",
+    "concurrency:run_in_threadpool": "partial",
+    "concurrency:run_until_first_complete": "partial",
+    "middleware.gzip:unattached_send": "complete_within_scope",
+    "requests:empty_receive": "complete_within_scope",
+    "requests:empty_send": "complete_within_scope"
+  },
+  "policy_digest": "56db3cc8329d757650593dc00a7a0722979a5e2e57f5df07b9082812070948ac",
+  "limits": {
+    "files": 1000,
+    "contexts_per_entry": 1024,
+    "values": 64,
+    "static_timeout_ms": 30000,
+    "verify_timeout_ms": 30000,
+    "call_depth": 4,
+    "back_edges": 2,
+    "paths": 32,
+    "steps": 2000,
+    "candidate_ms": 2000,
+    "smt_ms": 200
+  },
+  "stats": {
+    "files": 34,
+    "entries": 6,
+    "contexts": 5,
+    "static_ms": 116.259,
+    "verify_ms": 0,
+    "elapsed_ms": 116.259
+  },
+  "diagnostics": [],
+  "observations": [],
+  "coverage_gaps": [
+    {
+      "kind": "unsupported_syntax",
+      "entry": "concurrency:run_until_first_complete",
+      "location": {
+        "file": "concurrency.py",
+        "line": 19,
+        "column": 1,
+        "end_line": 32,
+        "end_column": 74
+      },
+      "detail": "variadic entry"
+    },
+    {
+      "kind": "unsupported_syntax",
+      "entry": "concurrency:run_until_first_complete",
+      "location": {
+        "file": "concurrency.py",
+        "line": 20,
+        "column": 5,
+        "end_line": 20,
+        "end_column": 18
+      },
+      "detail": "unknown attribute warn"
+    },
+    {
+      "kind": "unresolved_call",
+      "entry": "concurrency:run_until_first_complete",
+      "location": {
+        "file": "concurrency.py",
+        "line": 20,
+        "column": 5,
+        "end_line": 23,
+        "end_column": 6
+      },
+      "detail": "unknown callable"
+    },
+    {
+      "kind": "unsupported_syntax",
+      "entry": "concurrency:run_until_first_complete",
+      "location": {
+        "file": "concurrency.py",
+        "line": 22,
+        "column": 9,
+        "end_line": 22,
+        "end_column": 27
+      },
+      "detail": "unknown global DeprecationWarning"
+    },
+    {
+      "kind": "unsupported_syntax",
+      "entry": "concurrency:run_until_first_complete",
+      "location": {
+        "file": "concurrency.py",
+        "line": 25,
+        "column": 5,
+        "end_line": 32,
+        "end_column": 74
+      },
+      "detail": "AsyncWith"
+    },
+    {
+      "kind": "unsupported_syntax",
+      "entry": "concurrency:run_until_first_complete",
+      "location": {
+        "file": "concurrency.py",
+        "line": 25,
+        "column": 16,
+        "end_line": 25,
+        "end_column": 39
+      },
+      "detail": "unknown attribute create_task_group"
+    },
+    {
+      "kind": "unresolved_call",
+      "entry": "concurrency:run_until_first_complete",
+      "location": {
+        "file": "concurrency.py",
+        "line": 25,
+        "column": 16,
+        "end_line": 25,
+        "end_column": 41
+      },
+      "detail": "unknown callable"
+    },
+    {
+      "kind": "unsupported_syntax",
+      "entry": "concurrency:run_in_threadpool",
+      "location": {
+        "file": "concurrency.py",
+        "line": 35,
+        "column": 1,
+        "end_line": 37,
+        "end_column": 48
+      },
+      "detail": "variadic entry"
+    },
+    {
+      "kind": "unsupported_syntax",
+      "entry": "concurrency:run_in_threadpool",
+      "location": {
+        "file": "concurrency.py",
+        "line": 36,
+        "column": 12,
+        "end_line": 36,
+        "end_column": 29
+      },
+      "detail": "unknown attribute partial"
+    },
+    {
+      "kind": "unsupported_syntax",
+      "entry": "concurrency:run_in_threadpool",
+      "location": {
+        "file": "concurrency.py",
+        "line": 36,
+        "column": 12,
+        "end_line": 36,
+        "end_column": 52
+      },
+      "detail": "argument unpacking"
+    },
+    {
+      "kind": "unsupported_model_call",
+      "entry": "concurrency:run_in_threadpool",
+      "location": {
+        "file": "concurrency.py",
+        "line": 37,
+        "column": 12,
+        "end_line": 37,
+        "end_column": 48
+      },
+      "detail": "unknown awaitable at await"
+    },
+    {
+      "kind": "unsupported_syntax",
+      "entry": "concurrency:run_in_threadpool",
+      "location": {
+        "file": "concurrency.py",
+        "line": 37,
+        "column": 18,
+        "end_line": 37,
+        "end_column": 33
+      },
+      "detail": "unknown attribute to_thread"
+    },
+    {
+      "kind": "unsupported_syntax",
+      "entry": "concurrency:run_in_threadpool",
+      "location": {
+        "file": "concurrency.py",
+        "line": 37,
+        "column": 18,
+        "end_line": 37,
+        "end_column": 42
+      },
+      "detail": "unknown attribute run_sync"
+    },
+    {
+      "kind": "unresolved_call",
+      "entry": "concurrency:run_in_threadpool",
+      "location": {
+        "file": "concurrency.py",
+        "line": 37,
+        "column": 18,
+        "end_line": 37,
+        "end_column": 48
+      },
+      "detail": "unknown callable"
+    },
+    {
+      "kind": "unsupported_syntax",
+      "entry": "concurrency:iterate_in_threadpool",
+      "location": {
+        "file": "concurrency.py",
+        "line": 54,
+        "column": 1,
+        "end_line": 62,
+        "end_column": 18
+      },
+      "detail": "generator entry"
+    }
+  ]
+}

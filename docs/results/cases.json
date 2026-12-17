@@ -1,0 +1,871 @@
+[
+  {
+    "id": "sleep",
+    "group": "direct",
+    "hits": [
+      1
+    ],
+    "direct": [
+      1
+    ],
+    "context_blind": [
+      1
+    ],
+    "static": [
+      1
+    ],
+    "verified": [
+      1
+    ],
+    "witness": [
+      1
+    ],
+    "ruff": [
+      1
+    ],
+    "gaps": [],
+    "static_ms": 0.832,
+    "verified_ms": 1.347
+  },
+  {
+    "id": "open",
+    "group": "direct",
+    "hits": [
+      1
+    ],
+    "direct": [
+      1
+    ],
+    "context_blind": [
+      1
+    ],
+    "static": [
+      1
+    ],
+    "verified": [
+      1
+    ],
+    "witness": [
+      1
+    ],
+    "ruff": [
+      1
+    ],
+    "gaps": [],
+    "static_ms": 0.727,
+    "verified_ms": 1.309
+  },
+  {
+    "id": "io",
+    "group": "direct",
+    "hits": [
+      1
+    ],
+    "direct": [
+      1
+    ],
+    "context_blind": [
+      1
+    ],
+    "static": [
+      1
+    ],
+    "verified": [
+      1
+    ],
+    "witness": [
+      1
+    ],
+    "ruff": [
+      1
+    ],
+    "gaps": [],
+    "static_ms": 0.751,
+    "verified_ms": 1.343
+  },
+  {
+    "id": "get",
+    "group": "direct",
+    "hits": [
+      1
+    ],
+    "direct": [
+      1
+    ],
+    "context_blind": [
+      1
+    ],
+    "static": [
+      1
+    ],
+    "verified": [
+      1
+    ],
+    "witness": [
+      1
+    ],
+    "ruff": [
+      1
+    ],
+    "gaps": [],
+    "static_ms": 0.762,
+    "verified_ms": 1.31
+  },
+  {
+    "id": "post",
+    "group": "direct",
+    "hits": [
+      1
+    ],
+    "direct": [
+      1
+    ],
+    "context_blind": [
+      1
+    ],
+    "static": [
+      1
+    ],
+    "verified": [
+      1
+    ],
+    "witness": [
+      1
+    ],
+    "ruff": [
+      1
+    ],
+    "gaps": [],
+    "static_ms": 0.758,
+    "verified_ms": 1.349
+  },
+  {
+    "id": "url",
+    "group": "direct",
+    "hits": [
+      1
+    ],
+    "direct": [
+      1
+    ],
+    "context_blind": [
+      1
+    ],
+    "static": [
+      1
+    ],
+    "verified": [
+      1
+    ],
+    "witness": [
+      1
+    ],
+    "ruff": [
+      1
+    ],
+    "gaps": [],
+    "static_ms": 0.794,
+    "verified_ms": 2.243
+  },
+  {
+    "id": "process",
+    "group": "direct",
+    "hits": [
+      1
+    ],
+    "direct": [
+      1
+    ],
+    "context_blind": [
+      1
+    ],
+    "static": [
+      1
+    ],
+    "verified": [
+      1
+    ],
+    "witness": [],
+    "ruff": [
+      1
+    ],
+    "gaps": [],
+    "static_ms": 0.79,
+    "verified_ms": 1.142
+  },
+  {
+    "id": "alias",
+    "group": "binding",
+    "hits": [
+      2
+    ],
+    "direct": [
+      2
+    ],
+    "context_blind": [
+      2
+    ],
+    "static": [
+      2
+    ],
+    "verified": [
+      2
+    ],
+    "witness": [
+      2
+    ],
+    "ruff": [
+      2
+    ],
+    "gaps": [],
+    "static_ms": 0.849,
+    "verified_ms": 1.404
+  },
+  {
+    "id": "pass",
+    "group": "binding",
+    "hits": [
+      1
+    ],
+    "direct": [],
+    "context_blind": [
+      1
+    ],
+    "static": [
+      1
+    ],
+    "verified": [
+      1
+    ],
+    "witness": [
+      1
+    ],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 0.879,
+    "verified_ms": 1.757
+  },
+  {
+    "id": "return",
+    "group": "binding",
+    "hits": [
+      2
+    ],
+    "direct": [],
+    "context_blind": [
+      2
+    ],
+    "static": [
+      2
+    ],
+    "verified": [
+      2
+    ],
+    "witness": [
+      2
+    ],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 1.175,
+    "verified_ms": 1.492
+  },
+  {
+    "id": "shadow",
+    "group": "binding",
+    "hits": [],
+    "direct": [
+      2
+    ],
+    "context_blind": [],
+    "static": [],
+    "verified": [],
+    "witness": [],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 1.128,
+    "verified_ms": 1.344
+  },
+  {
+    "id": "overwrite",
+    "group": "binding",
+    "hits": [],
+    "direct": [],
+    "context_blind": [],
+    "static": [],
+    "verified": [],
+    "witness": [],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 0.949,
+    "verified_ms": 0.806
+  },
+  {
+    "id": "two_hops",
+    "group": "call",
+    "hits": [
+      2
+    ],
+    "direct": [],
+    "context_blind": [
+      2
+    ],
+    "static": [
+      2
+    ],
+    "verified": [
+      2
+    ],
+    "witness": [
+      2
+    ],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 1.086,
+    "verified_ms": 1.708
+  },
+  {
+    "id": "unreachable",
+    "group": "call",
+    "hits": [],
+    "direct": [],
+    "context_blind": [],
+    "static": [],
+    "verified": [],
+    "witness": [],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 0.659,
+    "verified_ms": 0.675
+  },
+  {
+    "id": "nested",
+    "group": "call",
+    "hits": [
+      1,
+      4
+    ],
+    "direct": [
+      4
+    ],
+    "context_blind": [
+      1,
+      4
+    ],
+    "static": [
+      1,
+      4
+    ],
+    "verified": [
+      1,
+      4
+    ],
+    "witness": [
+      1,
+      4
+    ],
+    "ruff": [
+      4
+    ],
+    "gaps": [],
+    "static_ms": 1.099,
+    "verified_ms": 21.817
+  },
+  {
+    "id": "short",
+    "group": "flow",
+    "hits": [],
+    "direct": [
+      1
+    ],
+    "context_blind": [],
+    "static": [],
+    "verified": [],
+    "witness": [],
+    "ruff": [
+      1
+    ],
+    "gaps": [],
+    "static_ms": 0.719,
+    "verified_ms": 0.681
+  },
+  {
+    "id": "after_return",
+    "group": "flow",
+    "hits": [],
+    "direct": [
+      3
+    ],
+    "context_blind": [],
+    "static": [],
+    "verified": [],
+    "witness": [],
+    "ruff": [
+      3
+    ],
+    "gaps": [],
+    "static_ms": 0.616,
+    "verified_ms": 0.638
+  },
+  {
+    "id": "break",
+    "group": "flow",
+    "hits": [],
+    "direct": [
+      4
+    ],
+    "context_blind": [],
+    "static": [],
+    "verified": [],
+    "witness": [],
+    "ruff": [
+      4
+    ],
+    "gaps": [],
+    "static_ms": 0.772,
+    "verified_ms": 0.803
+  },
+  {
+    "id": "range",
+    "group": "flow",
+    "hits": [
+      3
+    ],
+    "direct": [
+      3
+    ],
+    "context_blind": [
+      3
+    ],
+    "static": [
+      3
+    ],
+    "verified": [
+      3
+    ],
+    "witness": [
+      3
+    ],
+    "ruff": [
+      3
+    ],
+    "gaps": [],
+    "static_ms": 4.724,
+    "verified_ms": 6.546
+  },
+  {
+    "id": "coroutine",
+    "group": "async",
+    "hits": [],
+    "direct": [],
+    "context_blind": [],
+    "static": [],
+    "verified": [],
+    "witness": [],
+    "ruff": [
+      1
+    ],
+    "gaps": [],
+    "static_ms": 0.825,
+    "verified_ms": 0.789
+  },
+  {
+    "id": "await",
+    "group": "async",
+    "hits": [
+      1
+    ],
+    "direct": [],
+    "context_blind": [
+      1
+    ],
+    "static": [
+      1
+    ],
+    "verified": [
+      1
+    ],
+    "witness": [
+      1
+    ],
+    "ruff": [
+      1
+    ],
+    "gaps": [],
+    "static_ms": 0.858,
+    "verified_ms": 1.859
+  },
+  {
+    "id": "schedule",
+    "group": "async",
+    "hits": [
+      1
+    ],
+    "direct": [],
+    "context_blind": [
+      1
+    ],
+    "static": [
+      1
+    ],
+    "verified": [
+      1
+    ],
+    "witness": [],
+    "ruff": [
+      1
+    ],
+    "gaps": [],
+    "static_ms": 1.001,
+    "verified_ms": 1.313
+  },
+  {
+    "id": "cooperate",
+    "group": "async",
+    "hits": [],
+    "direct": [],
+    "context_blind": [],
+    "static": [],
+    "verified": [],
+    "witness": [],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 0.719,
+    "verified_ms": 0.808
+  },
+  {
+    "id": "thread",
+    "group": "worker",
+    "hits": [],
+    "direct": [],
+    "context_blind": [
+      1
+    ],
+    "static": [],
+    "verified": [],
+    "witness": [],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 0.952,
+    "verified_ms": 0.895
+  },
+  {
+    "id": "discard",
+    "group": "worker",
+    "hits": [],
+    "direct": [],
+    "context_blind": [],
+    "static": [],
+    "verified": [],
+    "witness": [],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 0.795,
+    "verified_ms": 0.853
+  },
+  {
+    "id": "eager",
+    "group": "worker",
+    "hits": [
+      1
+    ],
+    "direct": [],
+    "context_blind": [
+      1
+    ],
+    "static": [
+      1
+    ],
+    "verified": [
+      1
+    ],
+    "witness": [
+      1
+    ],
+    "ruff": [],
+    "gaps": [
+      "unsupported_model_call"
+    ],
+    "static_ms": 1.0,
+    "verified_ms": 1.473
+  },
+  {
+    "id": "executor",
+    "group": "worker",
+    "hits": [],
+    "direct": [],
+    "context_blind": [
+      1
+    ],
+    "static": [],
+    "verified": [],
+    "witness": [],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 1.235,
+    "verified_ms": 1.054
+  },
+  {
+    "id": "scheduled_worker",
+    "group": "worker",
+    "hits": [],
+    "direct": [],
+    "context_blind": [
+      1
+    ],
+    "static": [],
+    "verified": [],
+    "witness": [],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 1.047,
+    "verified_ms": 0.999
+  },
+  {
+    "id": "sat",
+    "group": "verification",
+    "hits": [
+      2
+    ],
+    "direct": [],
+    "context_blind": [
+      2
+    ],
+    "static": [
+      2
+    ],
+    "verified": [
+      2
+    ],
+    "witness": [
+      2
+    ],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 1.292,
+    "verified_ms": 11.047
+  },
+  {
+    "id": "unsat",
+    "group": "verification",
+    "hits": [],
+    "direct": [],
+    "context_blind": [
+      2
+    ],
+    "static": [
+      2
+    ],
+    "verified": [
+      2
+    ],
+    "witness": [],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 1.29,
+    "verified_ms": 15.258
+  },
+  {
+    "id": "alias_write",
+    "group": "verification",
+    "hits": [],
+    "direct": [
+      5
+    ],
+    "context_blind": [
+      5
+    ],
+    "static": [
+      5
+    ],
+    "verified": [
+      5
+    ],
+    "witness": [],
+    "ruff": [
+      5
+    ],
+    "gaps": [],
+    "static_ms": 0.887,
+    "verified_ms": 2.297
+  },
+  {
+    "id": "rebind",
+    "group": "verification",
+    "hits": [
+      5
+    ],
+    "direct": [
+      5
+    ],
+    "context_blind": [
+      5
+    ],
+    "static": [
+      5
+    ],
+    "verified": [
+      5
+    ],
+    "witness": [
+      5
+    ],
+    "ruff": [
+      5
+    ],
+    "gaps": [],
+    "static_ms": 0.857,
+    "verified_ms": 2.106
+  },
+  {
+    "id": "negative",
+    "group": "verification",
+    "hits": [
+      3
+    ],
+    "direct": [
+      3
+    ],
+    "context_blind": [
+      3
+    ],
+    "static": [
+      3
+    ],
+    "verified": [
+      3
+    ],
+    "witness": [
+      3
+    ],
+    "ruff": [
+      3
+    ],
+    "gaps": [],
+    "static_ms": 0.888,
+    "verified_ms": 2.354
+  },
+  {
+    "id": "oob",
+    "group": "verification",
+    "hits": [],
+    "direct": [
+      4
+    ],
+    "context_blind": [
+      4
+    ],
+    "static": [
+      4
+    ],
+    "verified": [
+      4
+    ],
+    "witness": [],
+    "ruff": [
+      4
+    ],
+    "gaps": [],
+    "static_ms": 1.013,
+    "verified_ms": 1.521
+  },
+  {
+    "id": "unknown",
+    "group": "gap",
+    "hits": [
+      3
+    ],
+    "direct": [],
+    "context_blind": [],
+    "static": [],
+    "verified": [],
+    "witness": [],
+    "ruff": [],
+    "gaps": [
+      "unsupported_syntax",
+      "unresolved_call",
+      "unresolved_call"
+    ],
+    "static_ms": 0.733,
+    "verified_ms": 0.837
+  },
+  {
+    "id": "with",
+    "group": "gap",
+    "hits": [
+      2
+    ],
+    "direct": [
+      2
+    ],
+    "context_blind": [
+      2
+    ],
+    "static": [
+      2
+    ],
+    "verified": [
+      2
+    ],
+    "witness": [
+      2
+    ],
+    "ruff": [
+      2
+    ],
+    "gaps": [
+      "unsupported_syntax"
+    ],
+    "static_ms": 0.717,
+    "verified_ms": 1.309
+  },
+  {
+    "id": "known_unknown",
+    "group": "gap",
+    "hits": [
+      3
+    ],
+    "direct": [],
+    "context_blind": [
+      3
+    ],
+    "static": [
+      3
+    ],
+    "verified": [
+      3
+    ],
+    "witness": [
+      3
+    ],
+    "ruff": [],
+    "gaps": [
+      "unsupported_syntax",
+      "unresolved_call",
+      "unresolved_call"
+    ],
+    "static_ms": 1.211,
+    "verified_ms": 11.405
+  },
+  {
+    "id": "deep",
+    "group": "verification",
+    "hits": [
+      5
+    ],
+    "direct": [],
+    "context_blind": [
+      5
+    ],
+    "static": [
+      5
+    ],
+    "verified": [
+      5
+    ],
+    "witness": [],
+    "ruff": [],
+    "gaps": [],
+    "static_ms": 1.367,
+    "verified_ms": 1.403
+  }
+]

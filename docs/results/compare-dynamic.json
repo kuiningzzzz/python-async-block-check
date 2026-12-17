@@ -1,0 +1,32 @@
+{
+  "schema": "asyncblockcheck.compare",
+  "status": "partial",
+  "changes": [
+    {
+      "entry": "app:fetch",
+      "anchor": "c26d39fa8b52711e9b24ce2febf552a47fd28a60f93ef93ffa42299db1e33f46",
+      "classification": "inconclusive",
+      "before_locations": [
+        {
+          "file": "app.py",
+          "line": 6,
+          "column": 5,
+          "end_line": 6,
+          "end_column": 18
+        }
+      ],
+      "after_locations": [],
+      "detail": "time.sleep",
+      "offload_trace": []
+    }
+  ],
+  "counts": {
+    "persistent": 0,
+    "introduced": 0,
+    "offload_observed": 0,
+    "no_longer_reported": 0,
+    "inconclusive": 1,
+    "ambiguous": 0
+  },
+  "notes": []
+}

@@ -1,0 +1,15 @@
+[entry_contract."demo:possible".n]
+type = "int"
+min = -100
+max = 100
+
+[entry_contract."demo:impossible".n]
+type = "int"
+min = -100
+max = 100
+
+[entry_contract."demo:shared".flag]
+type = "bool"
+
+[entry_contract."demo:shared_possible".flag]
+type = "bool"

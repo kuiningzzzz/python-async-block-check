@@ -1,0 +1,4 @@
+[entry_contract."trusted:main".n]
+type = "int"
+min = -10
+max = 10

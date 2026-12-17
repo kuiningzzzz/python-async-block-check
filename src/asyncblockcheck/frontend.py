@@ -1,0 +1,268 @@
+"""Index source without importing it. Resolve re-exports lazily after indexing."""
+
+import ast
+import os
+import symtable
+import tokenize
+from pathlib import Path
+from time import perf_counter
+
+from .domain import UNKNOWN, Atom, literal
+from .ir import Function, FunctionId, SiteId
+from .lower import Lower
+from .models import ASYNC
+
+EXCLUDE = {"__pycache__", "venv", "build", "dist"}
+MAX_FILES = 1000
+
+
+def files(root):
+    def fail(exc):
+        raise exc
+
+    for folder, dirs, names in os.walk(root, onerror=fail):
+        base = Path(folder)
+        dirs[:] = sorted(
+            d
+            for d in dirs
+            if d not in EXCLUDE
+            and not d.startswith(".")
+            and not (base / d).is_symlink()
+            and not (base / d).is_junction()
+        )
+        for name in sorted(names):
+            if name.endswith(".py") and not (base / name).is_symlink():
+                yield base / name
+
+
+def site(lines, path, n):
+    def column(line, col):
+        return 1 + len(lines[line - 1].encode()[:col].decode())
+
+    return SiteId(
+        path,
+        n.lineno,
+        column(n.lineno, n.col_offset),
+        n.end_lineno,
+        column(n.end_lineno, n.end_col_offset),
+        type(n).__name__,
+    )
+
+
+class Project:
+    def __init__(self, target, root, policy, deadline=float("inf")):
+        target = Path(target)
+        if target.is_symlink() or not (
+            target.is_dir() or target.is_file() and target.suffix == ".py"
+        ):
+            raise ValueError("expected Python file or directory")
+        target = target.resolve()
+        root = Path(root).resolve() if root else target if target.is_dir() else target.parent
+        if not root.is_dir() or not target.is_relative_to(root):
+            raise ValueError("invalid source root")
+        self.policy = policy
+        self.api_names = ASYNC | policy.user | set(policy.blocking)
+        self.modules = {}
+        self.packages = set()
+        self.functions = {}
+        self.entries = {}
+        self.scope = set()
+        self.sites = {}
+        self.gaps = []
+        self.ambiguous = set()
+        self.patched = set()
+        self.count = 0
+        # Parse the target first so a budget cutoff can still yield an entry report.
+        paths = sorted(
+            files(root),
+            key=lambda p: (not p.is_relative_to(target), p.relative_to(root).as_posix()),
+        )
+        for path in paths:
+            if self.count >= MAX_FILES or (self.scope and perf_counter() >= deadline):
+                self.gap(
+                    "analysis_budget", "file limit" if self.count >= MAX_FILES else "static timeout"
+                )
+                break
+            rel = path.relative_to(root)
+            parts = list(rel.with_suffix("").parts)
+            if parts[-1] == "__init__" and len(parts) > 1:
+                parts.pop()
+                self.packages.add(".".join(parts))
+            module = ".".join(parts)
+            self.count += 1
+            if module in self.modules:
+                self.ambiguous.add(module)
+                self.gap("ambiguous_module", module)
+                continue
+            self.modules[module] = {}
+            if path.is_relative_to(target) and any(
+                not (parent / "__init__.py").is_file()
+                for parent in path.parents
+                if parent != root and parent.is_relative_to(root)
+            ):
+                self.gap("unsupported_syntax", f"namespace package: {rel.as_posix()}")
+            try:
+                with tokenize.open(path) as f:
+                    source = f.read()
+                name = rel.as_posix()
+                tree = ast.parse(source, name)
+                table = symtable.symtable(source, name, "exec")
+                lines = source.split("\n")
+                for node in ast.walk(tree):
+                    if hasattr(node, "lineno") and getattr(node, "end_lineno", None):
+                        self.sites[node] = site(lines, name, node)
+                self.index(module, tree, table)
+            except (SyntaxError, UnicodeError, LookupError, RecursionError, ValueError) as exc:
+                line = max(1, getattr(exc, "lineno", 1) or 1)
+                col = max(1, getattr(exc, "offset", 1) or 1)
+                self.gap(
+                    "parse_error",
+                    str(exc),
+                    SiteId(rel.as_posix(), line, col, line, col + 1, "Error"),
+                )
+            if path.is_relative_to(target):
+                self.scope.add(module)
+        for mod, env in self.modules.items():
+            for name, v in env.items():
+                if v.tag == "fn" and v.data.module == mod and v.data.name == name:
+                    self.entries[v.data.label] = v.data
+
+    def gap(self, kind, detail, loc=None):
+        self.gaps.append(
+            dict(kind=kind, entry=None, location=loc.location if loc else None, detail=detail)
+        )
+
+    def imports(self, mod, node):
+        if isinstance(node, ast.Import):
+            for a in node.names:
+                name = a.asname or a.name.split(".")[0]
+                yield name, Atom("module", a.name if a.asname else name)
+        else:
+            base = node.module or ""
+            if node.level:
+                parent = mod.split(".")
+                up = node.level - 1 if mod in self.packages else node.level
+                if up >= len(parent):
+                    base = "?"
+                else:
+                    base = ".".join(parent[: len(parent) - up] + ([base] if base else []))
+            for a in node.names:
+                yield a.asname or a.name, Atom("attr", (Atom("module", base), a.name))
+
+    def index(self, mod, tree, table):
+        env = self.modules[mod]
+
+        def expr(n):
+            if isinstance(n, ast.Name):
+                return env.get(n.id, self.builtin(n.id))
+            if isinstance(n, ast.Attribute):
+                return Atom("attr", (expr(n.value), n.attr))
+            if isinstance(n, (ast.Constant, ast.UnaryOp)):
+                try:
+                    v = ast.literal_eval(n)
+                    if type(v) in (bool, int, str, type(None)):
+                        return literal(v)
+                except (ValueError, TypeError):
+                    pass
+            return UNKNOWN
+
+        tables = {(t.get_name(), t.get_lineno()): t for t in table.get_children()}
+        for n in tree.body:
+            if isinstance(n, (ast.Import, ast.ImportFrom)):
+                env.update(self.imports(mod, n))
+            elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                fid = FunctionId(mod, n.name, self.sites[n])
+                t = tables.get((n.name, n.lineno))
+                if t and t.get_type() != "function":
+                    t = next((x for x in t.get_children() if x.get_name() == n.name), None)
+                local = set(t.get_locals()) if t else set()
+                self.functions[fid] = Function(fid, n, local, Lower(n).code)
+                env[n.name] = Atom("fn", fid)
+            elif isinstance(n, ast.ClassDef):
+                env[n.name] = UNKNOWN
+            elif isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+                value = UNKNOWN if isinstance(n, ast.AugAssign) else expr(n.value)
+                for target in n.targets if isinstance(n, ast.Assign) else [n.target]:
+                    if isinstance(target, ast.Name):
+                        env[target.id] = value
+                    elif isinstance(target, ast.Attribute):
+                        self.patched.add(expr(target))
+            else:
+                for sub in ast.walk(n):
+                    if isinstance(sub, ast.Name) and isinstance(sub.ctx, (ast.Store, ast.Del)):
+                        env[sub.id] = UNKNOWN
+
+    @staticmethod
+    def builtin(name):
+        if name in (
+            "open",
+            "len",
+            "range",
+            "Exception",
+            "ValueError",
+            "RuntimeError",
+            "TypeError",
+            "IndexError",
+            "AssertionError",
+        ):
+            return Atom("api", "builtins." + name)
+        return UNKNOWN
+
+    def resolve(self, v, seen=frozenset()):
+        if v in self.patched or v in seen or len(seen) > 80:
+            return UNKNOWN
+        if v.tag == "attr":
+            base, attr = v.data
+            base = self.resolve(base, seen | {v})
+            return self.attr(base, attr, seen | {v})
+        if v.tag == "fn":
+            name = v.data.module + "." + v.data.name
+            if name in self.policy.user:
+                return Atom("api", name)
+        return v
+
+    def attr(self, base, attr, seen=frozenset()):
+        if base.tag == "loop" and attr in ("run_in_executor", "set_default_executor"):
+            return Atom("api", "loop." + attr)
+        if base.tag != "module" or Atom("attr", (base, attr)) in self.patched:
+            return UNKNOWN
+        mod = base.data
+        name = mod + "." + attr
+        if mod in self.ambiguous or name in self.ambiguous:
+            return UNKNOWN
+        if mod in self.modules and attr in self.modules[mod]:
+            value = self.modules[mod][attr]
+            if value == Atom("attr", (base, attr)) and name in self.modules:
+                return Atom("module", name)  # from . import submodule in __init__
+            return self.resolve(value, seen)
+        if name in self.modules:
+            return Atom("module", name)
+        if mod.split(".")[0] in self.modules:
+            return UNKNOWN
+        if any(api.startswith(name + ".") for api in self.api_names):
+            return Atom("module", name)
+        if name in self.api_names and mod != "loop":
+            return Atom("api", name)
+        return UNKNOWN
+
+    def global_value(self, fid, name):
+        env = self.modules[fid.module]
+        return self.resolve(env.get(name, UNKNOWN if "*" in env else self.builtin(name)))
+
+    def select(self, explicit):
+        if explicit:
+            for label in explicit:
+                if label not in self.entries:
+                    raise ValueError(f"unknown entry {label}")
+            return sorted(set(explicit))
+        selected = []
+        for label, fid in self.entries.items():
+            fn = self.functions[fid]
+            if fid.module in self.scope and fn.asynchronous:
+                if fn.node.decorator_list:
+                    self.gap("decorated_entry", label, fid.site)
+                else:
+                    selected.append(label)
+        if not selected:
+            raise ValueError("no async entry found")
+        return sorted(selected)

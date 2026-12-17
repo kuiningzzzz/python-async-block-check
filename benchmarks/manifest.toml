@@ -1,0 +1,364 @@
+# Ground truth is relative to each source snippet, before the common import line.
+prelude = "import asyncio, time, io, urllib.request, requests, subprocess"
+
+[[case]]
+id = "sleep"
+group = "direct"
+hits = [1]
+source = '''
+async def main(): time.sleep(1)
+'''
+
+[[case]]
+id = "open"
+group = "direct"
+hits = [1]
+source = '''
+async def main(): open("x")
+'''
+
+[[case]]
+id = "io"
+group = "direct"
+hits = [1]
+source = '''
+async def main(): io.open("x")
+'''
+
+[[case]]
+id = "get"
+group = "direct"
+hits = [1]
+source = '''
+async def main(): requests.get("url")
+'''
+
+[[case]]
+id = "post"
+group = "direct"
+hits = [1]
+source = '''
+async def main(): requests.post("url")
+'''
+
+[[case]]
+id = "url"
+group = "direct"
+hits = [1]
+source = '''
+async def main(): urllib.request.urlopen("url")
+'''
+
+[[case]]
+id = "process"
+group = "direct"
+hits = [1]
+source = '''
+async def main(): subprocess.run(["x"])
+'''
+
+[[case]]
+id = "alias"
+group = "binding"
+hits = [2]
+source = '''
+from time import sleep as wait
+async def main(): wait(1)
+'''
+
+[[case]]
+id = "pass"
+group = "binding"
+hits = [1]
+source = '''
+def apply(f): f(1)
+async def main(): apply(time.sleep)
+'''
+
+[[case]]
+id = "return"
+group = "binding"
+hits = [2]
+source = '''
+def get(): return open
+async def main(): get()("x")
+'''
+
+[[case]]
+id = "shadow"
+group = "binding"
+hits = []
+source = '''
+def open(x): pass
+async def main(): open("x")
+'''
+
+[[case]]
+id = "overwrite"
+group = "binding"
+hits = []
+source = '''
+def nop(x): pass
+async def main():
+    f=time.sleep
+    f=nop
+    f(1)
+'''
+
+[[case]]
+id = "two_hops"
+group = "call"
+hits = [2]
+source = '''
+def a(): b()
+def b(): time.sleep(1)
+async def main(): a()
+'''
+
+[[case]]
+id = "unreachable"
+group = "call"
+hits = []
+source = '''
+def a(): time.sleep(1)
+async def main(): pass
+'''
+
+[[case]]
+id = "nested"
+group = "call"
+hits = [1,4]
+source = '''
+def a(): open("a")
+async def main(n):
+    if n: a()
+    else: time.sleep(1)
+'''
+
+[[case]]
+id = "short"
+group = "flow"
+hits = []
+source = '''
+async def main(): False and time.sleep(1)
+'''
+
+[[case]]
+id = "after_return"
+group = "flow"
+hits = []
+source = '''
+async def main():
+    return
+    open("x")
+'''
+
+[[case]]
+id = "break"
+group = "flow"
+hits = []
+source = '''
+async def main():
+    while True:
+        break
+        open("x")
+'''
+
+[[case]]
+id = "range"
+group = "flow"
+hits = [3]
+source = '''
+async def main():
+    for i in range(2,0,-1):
+        if i==1: time.sleep(1)
+'''
+
+[[case]]
+id = "coroutine"
+group = "async"
+hits = []
+source = '''
+async def work(): time.sleep(1)
+async def main(): work()
+'''
+
+[[case]]
+id = "await"
+group = "async"
+hits = [1]
+source = '''
+async def work(): time.sleep(1)
+async def main(): await work()
+'''
+
+[[case]]
+id = "schedule"
+group = "async"
+hits = [1]
+source = '''
+async def work(): time.sleep(1)
+async def main(): asyncio.create_task(work())
+'''
+
+[[case]]
+id = "cooperate"
+group = "async"
+hits = []
+source = '''
+async def main(): await asyncio.sleep(1)
+'''
+
+[[case]]
+id = "thread"
+group = "worker"
+hits = []
+source = '''
+def work(): open(1)
+async def main(): await asyncio.to_thread(work)
+'''
+
+[[case]]
+id = "discard"
+group = "worker"
+hits = []
+source = '''
+def work(): open(1)
+async def main(): asyncio.to_thread(work)
+'''
+
+[[case]]
+id = "eager"
+group = "worker"
+hits = [1]
+source = '''
+def work(): open(1)
+async def main(): await asyncio.to_thread(work())
+'''
+
+[[case]]
+id = "executor"
+group = "worker"
+hits = []
+source = '''
+def work(): open(1)
+async def main(): asyncio.get_running_loop().run_in_executor(None,work)
+'''
+
+[[case]]
+id = "scheduled_worker"
+group = "worker"
+hits = []
+source = '''
+def work(): open(1)
+async def main(): asyncio.create_task(asyncio.to_thread(work))
+'''
+
+[[case]]
+id = "sat"
+group = "verification"
+hits = [2]
+source = '''
+def wait(x):
+    if x<=0: time.sleep(1)
+async def main(n):
+    if n>0: wait(n-1)
+'''
+
+[[case]]
+id = "unsat"
+group = "verification"
+hits = []
+source = '''
+def wait(x):
+    if x<=0: time.sleep(1)
+async def main(n):
+    if n>0: wait(n)
+'''
+
+[[case]]
+id = "alias_write"
+group = "verification"
+hits = []
+source = '''
+async def main():
+    x=[True]
+    y=x
+    y[0]=False
+    if x[0]: time.sleep(1)
+'''
+
+[[case]]
+id = "rebind"
+group = "verification"
+hits = [5]
+source = '''
+async def main():
+    x=[True]
+    y=x
+    y=[False]
+    if x[0]: time.sleep(1)
+'''
+
+[[case]]
+id = "negative"
+group = "verification"
+hits = [3]
+source = '''
+async def main():
+    x=[1,2]
+    if x[-1]==2: open(1)
+'''
+
+[[case]]
+id = "oob"
+group = "verification"
+hits = []
+source = '''
+async def main():
+    x=[1]
+    y=x[1]
+    open(y)
+'''
+
+[[case]]
+id = "unknown"
+group = "gap"
+hits = [3]
+source = '''
+async def main():
+    f=getattr(time,"sleep")
+    f(1)
+'''
+
+[[case]]
+id = "with"
+group = "gap"
+hits = [2]
+source = '''
+async def main():
+    with open("x") as f: pass
+'''
+
+[[case]]
+id = "known_unknown"
+group = "gap"
+hits = [3]
+source = '''
+async def main(n):
+    f=time.sleep if n else getattr(time,"sleep")
+    f(1)
+'''
+
+[[case]]
+id = "deep"
+group = "verification"
+hits = [5]
+source = '''
+def a(): b()
+def b(): c()
+def c(): d()
+def d(): e()
+def e(): open(1)
+async def main(): a()
+'''
